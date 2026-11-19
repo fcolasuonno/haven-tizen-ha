@@ -399,6 +399,9 @@ On a remote without CH keys, Page Up / Page Down do the same (handy in a browser
   it, and **OK** to drop it.
 - Apps show their own icon; apps without one show their initials. YouTube and Internet
   keep their simple symbols unless Settings > Tile icons is set to App icons.
+- Just installed an app? Use Settings > **Rebuild app list** (or **Yellow** here) to ask the TV
+  for its apps again; otherwise the list is cached until Haven restarts. Rebuilding needs the
+  matching Haven shell installed on the TV, not just the design files from Home Assistant.
 
 **Controls page:**
 - Tiles are grouped by room: rooms A to Z, anything without a room last under *Other*.

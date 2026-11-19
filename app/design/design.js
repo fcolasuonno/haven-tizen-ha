@@ -63,6 +63,7 @@
         { key: 'captions', label: 'Wallpaper names', options: [[true, 'Show'], [false, 'Hide']] },
         { key: '_screens', label: 'Screens', action: 'screens' },
         { key: '_apps', label: 'Apps in the dock', action: 'apps' },
+        { key: '_rebuild', label: 'Rebuild app list', action: 'rebuild' },
         { key: '_widgets', label: 'Home Assistant widgets', action: 'widgets' },
         { key: 'senLoc', label: 'Sensors location', options: [['home', 'Home'], ['controls', 'Controls']] },
         { key: '_jellyfin', label: 'Jellyfin', action: 'jellyfin' },
@@ -5847,6 +5848,28 @@
         }
     }
 
+    // The shell caches Tizen's getAppsInfo() for the whole session, so apps installed after
+    // Haven opened are missing from the list. Rebuilding re-queries the TV, then refreshes
+    // the dock's names and icons and whatever list is on screen.
+    function rebuildApps() {
+        if (!H.apps.refresh) { toast('This TV\'s Haven shell is too old to rebuild the app list.', 5000); return; }
+        appsMoving = null;
+        toast('Rebuilding app list...', 2000);
+        H.apps.refresh(function (list, err) {
+            if (list) {
+                installedApps = list;
+                dockSignature = '';          // names and icons may have changed
+                buildDock();
+                toast('App list rebuilt · ' + list.length + ' apps found', 3200);
+            } else {
+                toast(err === 'preview mode' ? 'The installed-app list only exists on the TV.'
+                    : 'Could not rebuild the app list: ' + err, 5000);
+            }
+            if (mode === 'apps') { renderApps(); }
+            else if (mode === 'settings') { renderSettings(); }
+        });
+    }
+
     // focusEntry: the item to focus after re-rendering (default: the one focused now).
     function renderApps(focusEntry) {
         var ul = $('appsList'), keep = focusEntry !== undefined ? focusEntry : appsItems[appsRow];
@@ -5856,7 +5879,7 @@
         $('appsCount').textContent = inDock.length + (inDock.length === 1 ? ' app' : ' apps') + ' in the dock';
         $('appsHint').innerHTML = appsMoving
             ? 'Up / Down to move &middot; OK to drop it here'
-            : 'OK to add or remove &middot; Right on an app in the dock to move it &middot; Back to close';
+            : 'OK to add or remove &middot; Right on an app in the dock to move it &middot; Yellow to rebuild &middot; Back to close';
 
         function section(title) {
             var h = document.createElement('li');
@@ -5966,7 +5989,8 @@
         else if (k === KEY.RIGHT) {
             var entry = appsItems[appsRow];
             if (entry && dockApps().indexOf(entry) >= 0 && dockApps().length > 1) { appsMoving = entry; renderApps(); }
-        } else if (isBack(k)) { closeApps(); }
+        } else if (k === KEY.YELLOW || k === KEY.Y) { rebuildApps(); }
+        else if (isBack(k)) { closeApps(); }
         else { return false; }
         return true;
     }
@@ -6076,6 +6100,7 @@
             return names.length ? names.join(', ') : 'Home';
         }
         if (def.action === 'address') { return shortBase(); }
+        if (def.action === 'rebuild') { return 'Run now'; }
         if (def.action === 'update') { return updateText || 'Check now'; }
         if (def.action === 'diag') { return 'Open'; }
         if (def.key === 'senLoc') { return def.options[optionIndex(def)][1] + (screenShows(cfg.senLoc === 'controls' ? P_CTL : P_HOME) ? '' : ' (screen hidden)'); }
@@ -6147,6 +6172,7 @@
     function runAction(action) {
         if (action === 'widgets') { openPicker(); }
         else if (action === 'apps') { openApps(); }
+        else if (action === 'rebuild') { rebuildApps(); }
         else if (action === 'screens') { openScreens(); }
         else if (action === 'address') { openEditor(); }
         else if (action === 'diag') { openDiag(); }

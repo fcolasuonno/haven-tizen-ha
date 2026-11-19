@@ -301,25 +301,38 @@
 
     // ------------------------------------------------------------------ apps
 
-    var installed = null, appWaiters = [];
+    var installed = null, appWaiters = [], appLoading = false, appQuery = 0;
 
-    function listApps(cb) {
+    // force drops the cached list and asks Tizen again (Settings > Rebuild app list).
+    // A query already in flight is superseded: its result is ignored, and the new query
+    // answers everyone still waiting.
+    function listApps(cb, force) {
         if (!IS_TV) { cb(null, 'preview mode'); return; }
-        if (installed) { cb(installed); return; }
+        if (installed && !force) { cb(installed); return; }
         appWaiters.push(cb);
-        if (appWaiters.length > 1) { return; }
+        if (appLoading && !force) { return; }
+        appLoading = true;
+        var q = ++appQuery;
         function flush(list, err) {
+            appLoading = false;
             var w = appWaiters;
             appWaiters = [];
             for (var i = 0; i < w.length; i++) { w[i](list, err); }
         }
         try {
-            tizen.application.getAppsInfo(function (list) { installed = list; flush(list); },
-                function (e) { flush(null, e.message); });
+            tizen.application.getAppsInfo(function (list) {
+                if (q !== appQuery) { return; }
+                installed = list; flush(list);
+            }, function (e) {
+                if (q !== appQuery) { return; }
+                flush(null, e.message);
+            });
         } catch (e) {
-            flush(null, e.message);
+            if (q === appQuery) { flush(null, e.message); }
         }
     }
+
+    function refreshApps(cb) { listApps(cb || function () {}, true); }
 
     // def: {name, ids: [...], match: RegExp}
     function resolveApp(def, list) {
@@ -431,6 +444,7 @@
         notice: notice,
         apps: {
             list: listApps,
+            refresh: refreshApps,
             resolve: function (def) { return resolveApp(def, installed); },
             launch: launchApp
         },
