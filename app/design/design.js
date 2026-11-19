@@ -76,13 +76,20 @@
     // widgets: entity IDs in display order; null = never chosen, so suggestions get picked.
     // dockApps: app IDs in dock order; null = never chosen, so YouTube and Internet are used.
     var DEFAULTS = { interval: 60, source: 'both', motion: false, season: 'auto', wxStyle: 'a', jfConvert: 'audio', jfMaxRes: 'auto', jfLibrary: 'show', theme: 'dark', clock24: true,
-        icons: 'simple', captions: true, focus: 0, widgets: null, dockApps: null, screens: null, screensOff: null,
+        icons: 'simple', captions: true, focus: null, widgets: null, dockApps: null, screens: null, screensOff: null,
         musDir: '', musDirName: '', musShuffle: false, musRepeat: 'all', senLoc: 'home' };
     var cfg = {};
     (function () {
         for (var k in DEFAULTS) { if (DEFAULTS.hasOwnProperty(k)) { cfg[k] = H.get(k, DEFAULTS[k]); } }
         // Settings > Jellyfin > Library page: Hide (before Settings > Screens existed)
         if (cfg.screensOff === null && cfg.jfLibrary === 'hide') { cfg.screensOff = ['library']; }
+        // Older versions saved the dock focus as a position. Remember the app itself instead,
+        // so moving apps around keeps the highlight on the one you last launched.
+        if (typeof cfg.focus === 'number') {
+            var dock = cfg.dockApps || ['youtube', 'internet'];
+            cfg.focus = dock[Math.max(0, Math.min(cfg.focus, dock.length - 1))] || null;
+            H.set('focus', cfg.focus);
+        }
         // Music arrives switched off, once; after that Settings > Screens decides
         if (!H.get('musIntro', false)) {
             var off = (cfg.screensOff || []).slice(0);
@@ -5505,6 +5512,19 @@
         return APPS[entry] ? H.apps.resolve(APPS[entry]) : installedInfo(entry);
     }
 
+    // A tile's stable key: its app id (or the legacy camera/action key).
+    function tileEntry(t) {
+        return t ? (t.getAttribute('data-app') || t.getAttribute('data-camera') || t.getAttribute('data-action') || '') : '';
+    }
+
+    // Resolve the saved app id to the current tile position. If that app is no longer in
+    // the dock, the first tile is focused instead.
+    function setFocusByEntry(entry) {
+        var i;
+        focus = 0;
+        for (i = 0; i < tiles.length; i++) { if (tileEntry(tiles[i]) === entry) { focus = i; return; } }
+    }
+
     function renderDock() {
         each(tiles, function (t, i) { setFocused(t, page === 0 && tabFocus === null && sel[0] === 'dock' && i === focus); });
         scrollDock();
@@ -5550,7 +5570,7 @@
         homeHtml = '';                                 // the sensor area changes size with the dock
         if (dockSig0 !== (items.length > 0)) { dockSig0 = items.length > 0; renderHome(!ha.connected); applyFocus(); }
         tiles = document.querySelectorAll('#dock .tile');
-        focus = Math.max(0, Math.min(focus, tiles.length - 1));
+        setFocusByEntry(cfg.focus);   // keep the highlight on the saved app, or the first tile
         renderDock();
         applyIcons();
     }
@@ -5792,7 +5812,7 @@
         t.className += ' pressed';
         setTimeout(function () { t.className = t.className.replace(/\s*pressed/g, ''); }, 160);
         if (t.getAttribute('data-action') === 'settings') { openSettings(); return; }
-        cfg.focus = focus;
+        cfg.focus = tileEntry(t);
         save('focus');
         if (t.getAttribute('data-camera')) { openCamera(t.getAttribute('data-camera')); return; }
         var app = appDef(t.getAttribute('data-app'));
@@ -6379,7 +6399,6 @@
     function init() {
         build();
         musInit();
-        focus = cfg.focus || 0;
         page = -1;                 // no screen yet: pagesUpdate opens the first one
         pagesUpdate();
         buildDock();
