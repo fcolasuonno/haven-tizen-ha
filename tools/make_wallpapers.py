@@ -3,7 +3,7 @@
 
 Usage:  python3 make_wallpapers.py [output_dir]
 Needs:  numpy, Pillow
-Output: wall-01.jpg ... wall-06.jpg at 1920x1080, plus walls.js (the list the app loads).
+Output: wall-01.jpg ... wall-05.jpg at 1920x1080, plus walls.js (the list the app loads).
 Run from the project root:  python3 tools/make_wallpapers.py app/img
 Each scene is darker toward the bottom so the dock stays readable.
 """
@@ -216,31 +216,12 @@ def golden_dunes(rng):
     return img
 
 
-def dusk_sea(rng):
-    hz = int(H * 0.58)
-    img = vgrad([(0, "#1d1f45"), (0.3, "#5a3f73"), (0.5, "#e37d6e"), (0.58, "#ffc08a"),
-                 (0.585, "#3c4a72"), (1, "#0f1631")])
-    sun = glow(W * 0.5, hz - 30, 60, "#fff4d6", 2.2) + glow(W * 0.5, hz - 30, 360, "#ffb37a", 0.5)
-    img += sun * (YY < hz)[..., None]
-    # glints on the water, concentrated in a column under the sun
-    col = np.exp(-((XX - W * 0.5) / np.maximum(180 + (YY - hz) * 0.9, 20)) ** 2)
-    waves = np.sin(YY * 0.55 + 12 * noise1d(rng, W, 4, 60)[None, :]) * np.sin(XX * 0.07 + YY * 0.2)
-    gl = np.clip(waves, 0, 1) ** 6 * col * (YY > hz)
-    img += gl[..., None] * rgb("#ffd6a0") * 1.4
-    # far headland
-    taper = np.clip((W * 0.36 - XX[0]) / (W * 0.12), 0, 1) ** 1.5
-    land = hz + 2 - (14 + 55 * np.clip(noise1d(rng, W, 6, 3) + 0.35, 0, 1)) * taper
-    img = lay(img, coverage(land) * (YY < hz + 1)[..., None], rgb("#2b2346"))
-    return img
-
-
 SCENES = [
     ("wall-01.jpg", "Dawn ridges", dawn_ridges),
     ("wall-02.jpg", "Alpine lake", alpine_lake),
     ("wall-03.jpg", "Misty forest", misty_forest),
     ("wall-04.jpg", "Northern lights", aurora_night),
     ("wall-05.jpg", "Golden dunes", golden_dunes),
-    ("wall-06.jpg", "Dusk at sea", dusk_sea),
 ]
 
 

@@ -19,9 +19,5 @@ window.HAVEN_WALLS = [
   {
     "src": "img/wall-05.jpg",
     "caption": "Golden dunes"
-  },
-  {
-    "src": "img/wall-06.jpg",
-    "caption": "Dusk at sea"
   }
 ];
