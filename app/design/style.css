@@ -1045,7 +1045,7 @@
     color: var(--fg-dim);
 }
 
-/* six tiles per line at most, then a room wraps onto the next line */
+/* eight tiles per line at most, then a room wraps onto the next line */
 .room .ts {
     display: flex;
     flex-wrap: wrap;
@@ -1054,17 +1054,17 @@
 
 .ctl {
     position: relative;
-    width: 248px;
-    height: 188px;
-    margin: 0 18px 18px 0;
+    width: 172px;
+    height: 172px;
+    margin: 0 14px 14px 0;
     box-sizing: border-box;
-    padding: 20px 22px;
+    padding: 14px 14px 12px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     background: var(--card-bg);
     border: 2px solid var(--card-border);
-    border-radius: 26px;
+    border-radius: 22px;
     transition: transform 0.18s ease-out, background-color 0.18s ease-out, box-shadow 0.18s ease-out;
     will-change: transform;
 }
@@ -1073,34 +1073,43 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 28px;
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
     background: var(--icon-bg);
 }
 
-.ctl .ic .glyph { width: 32px; height: 32px; }
+.ctl .ic .glyph { width: 24px; height: 24px; }
 
 .ctl .nm {
-    font-size: 25px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    word-wrap: break-word;
+    font-size: 18px;
     font-weight: 500;
+    line-height: 1.12;
+}
+
+.ctl .st {
+    margin-top: 2px;
+    font-size: 15px;
+    color: var(--fg-dim);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.ctl .st {
-    margin-top: 2px;
-    font-size: 20px;
-    color: var(--fg-dim);
-}
+/* leave room for the brightness bar so it never touches the status line */
+.ctl.dimmable { padding-bottom: 20px; }
 
 .ctl .bar {
     position: absolute;
-    left: 22px;
-    right: 22px;
-    bottom: 14px;
-    height: 6px;
+    left: 14px;
+    right: 14px;
+    bottom: 8px;
+    height: 5px;
     border-radius: 3px;
     background: rgba(0, 0, 0, 0.16);
     overflow: hidden;
@@ -1129,10 +1138,10 @@
 @keyframes ranpress { 0% { transform: scale(1.07); } 35% { transform: scale(0.97); } 100% { transform: scale(1.07); } }
 
 /* a sensor on Controls (Settings > Sensors location): the value where a switch has its icon */
-.ctl.sen .sv { font-size: 50px; font-weight: 300; line-height: 1; padding-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctl.sen.text .sv { font-size: 36px; font-weight: 400; padding-top: 10px; }
-.ctl.sen .sv .unit { margin-left: 6px; font-size: 24px; color: var(--fg-dim); }
-.ctl.sen .st { min-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl.sen .sv { font-size: 38px; font-weight: 300; line-height: 1; padding-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl.sen.text .sv { font-size: 28px; font-weight: 400; padding-top: 8px; }
+.ctl.sen .sv .unit { margin-left: 4px; font-size: 18px; color: var(--fg-dim); }
+.ctl.sen .st { min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ctl.on .st { color: inherit; opacity: 0.75; }
 .ctl.unav { opacity: 0.45; }
 
@@ -1259,16 +1268,18 @@
 }
 
 /* five or more tiles: a little smaller, so five still fit without scrolling */
-#dock.compact .tile { margin: 0 14px; }
-#dock.compact .tile.big .face { width: 300px; height: 180px; }
+#dock.compact .tile { margin: 0 10px; }
+#dock.compact .tile.big .face { width: 148px; height: 148px; }
 
 .tile .label {
-    max-width: 300px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-width: 200px;
     margin-left: auto;
     margin-right: auto;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    word-wrap: break-word;
 }
 
 /* arrows at the screen edge when more tiles are off screen */
@@ -1302,7 +1313,7 @@
     justify-content: center;
     width: auto;
     height: auto;
-    font-size: 64px;
+    font-size: 48px;
     font-weight: 600;
     letter-spacing: 1px;
 }
@@ -1315,17 +1326,17 @@
     justify-content: center;
     background: var(--tile-bg);
     border: 2px solid var(--tile-border);
-    border-radius: 30px;
+    border-radius: 22px;
     color: var(--tile-fg);
     transition: transform 0.18s ease-out, background-color 0.18s ease-out, color 0.18s ease-out, box-shadow 0.18s ease-out;
     will-change: transform;
 }
 
-.tile.big .face { width: 320px; height: 192px; }
-.tile.small .face { width: 132px; height: 132px; border-radius: 66px; }
+.tile.big .face { width: 168px; height: 168px; }
+.tile.small .face { width: 112px; height: 112px; border-radius: 56px; }
 
-.tile .glyph { width: 96px; height: 96px; }
-.tile.small .glyph { width: 64px; height: 64px; }
+.tile .glyph { width: 72px; height: 72px; }
+.tile.small .glyph { width: 48px; height: 48px; }
 
 .tile .face img {
     position: absolute;
@@ -1334,8 +1345,9 @@
 }
 
 .tile .label {
-    margin-top: 22px;
-    font-size: 28px;
+    margin-top: 14px;
+    font-size: 20px;
+    line-height: 1.15;
     opacity: 0.6;
     text-shadow: var(--text-shadow);
     transition: opacity 0.18s ease-out, transform 0.18s ease-out;
@@ -1351,7 +1363,7 @@
 
 .tile.focused .label {
     opacity: 1;
-    transform: translate3d(0, 14px, 0);
+    transform: translate3d(0, 8px, 0);
 }
 
 .tile.pressed .face { transform: scale(1.04); }

@@ -63,13 +63,13 @@
         { key: 'captions', label: 'Wallpaper names', options: [[true, 'Show'], [false, 'Hide']] },
         { key: '_screens', label: 'Screens', action: 'screens' },
         { key: '_apps', label: 'Apps in the dock', action: 'apps' },
-        { key: '_rebuild', label: 'Rebuild app list', action: 'rebuild' },
         { key: '_widgets', label: 'Home Assistant widgets', action: 'widgets' },
         { key: 'senLoc', label: 'Sensors location', options: [['home', 'Home'], ['controls', 'Controls']] },
         { key: '_jellyfin', label: 'Jellyfin', action: 'jellyfin' },
         { key: 'musDir', label: 'Music folder', options: [] },            // filled in by musDirOptions()
         { key: '_address', label: 'Home Assistant address', action: 'address' },
         { key: '_update', label: 'Check for design update', action: 'update' },
+        { key: '_rebuild', label: 'Rebuild app list', action: 'rebuild' },
         { key: '_diag', label: 'Installed apps and status', action: 'diag' }
     ];
 
