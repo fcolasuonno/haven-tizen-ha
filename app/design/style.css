@@ -1522,6 +1522,67 @@
     color: var(--panel-dim);
 }
 
+/* all apps: the launcher behind the last dock tile */
+#allappsList {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: 660px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-size: 22px;
+}
+
+#allappsList li.item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 226px;
+    margin: 0 7px 14px;
+    padding: 16px 8px;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    cursor: pointer;
+}
+
+#allappsList li.item .face {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 108px;
+    height: 108px;
+    background: var(--panel-soft);
+    border-radius: 20px;
+    color: var(--panel-fg);
+}
+
+#allappsList li.item .face .glyph { width: 54px; height: 54px; }
+#allappsList li.item .face .glyph.mono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    font-size: 36px;
+    font-weight: 600;
+}
+#allappsList li.item .face img { max-width: 62%; max-height: 70%; }
+
+#allappsList li.item .name {
+    max-width: 216px;
+    margin-top: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: center;
+}
+
+#allappsList li.item.focused { background: var(--panel-hover); border-color: var(--focus-bg); }
+#allappsList li.item.focused .face { background: var(--focus-bg); color: var(--focus-fg); }
+#allappsList li.message { padding: 30px 20px; font-size: 26px; color: var(--panel-dim); }
+
 /* address editor */
 
 #addr {

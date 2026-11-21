@@ -109,7 +109,9 @@ the home screen.
   and confetti on birthdays from your Home Assistant calendar. Light enough for a 2018 TV.
 - **App dock:** YouTube and the Internet browser by default. Add any installed app from a
   checklist on the TV and put them in your own order; the dock scrolls when it's wider
-  than the screen. You can also drop all apps from the dock.
+  than the screen. You can also drop all apps from the dock. A fixed **All apps** tile at
+  the end opens a grid of everything installed on the TV (with icons where available);
+  choose one to open it.
 - **Remote design updates with a safety net:** offline cache, automatic rollback of
   broken updates, and a safe mode.
 
@@ -393,15 +395,20 @@ On a remote without CH keys, Page Up / Page Down do the same (handy in a browser
   on the TV, by name. Haven itself and hidden system apps aren't offered.
 - **OK** adds or removes an app. The focus stays where you are, so you can tick several in
   a row.
-- To have no apps at all, untick them all: the sensors take the whole screen, and the focus
-  starts on the toolbar.
+- To have no apps at all, untick them all: only the fixed *All apps* tile remains, and the
+  sensors take the rest of the screen.
 - To reorder, press **Right** on an app in the dock to pick it up, **Up / Down** to move
-  it, and **OK** to drop it.
+  it, and **OK** to drop it. The *All apps* tile is always last and isn't in this list.
 - Apps show their own icon; apps without one show their initials. YouTube and Internet
   keep their simple symbols unless Settings > Tile icons is set to App icons.
 - Just installed an app? Use Settings > **Rebuild app list** (or **Yellow** here) to ask the TV
   for its apps again; otherwise the list is cached until Haven restarts. Rebuilding needs the
   matching Haven shell installed on the TV, not just the design files from Home Assistant.
+
+**All apps:** press **OK** on the *All apps* tile at the end of the dock to see every installed
+app in a grid, with its icon when the TV provides one (initials otherwise). Arrows move the
+highlight, **OK** opens the app, and **Back** returns to the dock. Haven itself and hidden
+system apps aren't shown.
 
 **Controls page:**
 - Tiles are grouped by room: rooms A to Z, anything without a room last under *Other*.

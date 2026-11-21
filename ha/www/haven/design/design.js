@@ -31,6 +31,7 @@
         camera: '<svg class="glyph" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><rect x="12" y="30" width="54" height="40" rx="9"/><path d="M66 45 L88 33 V67 L66 55 Z"/></svg>',
         fan: '<svg class="glyph" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"><circle cx="50" cy="50" r="7"/><path d="M50 43 C46 26 52 16 62 18 C70 20 66 36 50 43 Z M57 50 C74 46 84 52 82 62 C80 70 64 66 57 50 Z M50 57 C54 74 48 84 38 82 C30 80 34 64 50 57 Z M43 50 C26 54 16 48 18 38 C20 30 36 34 43 50 Z"/></svg>',
         plus: '<svg class="glyph" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"><path d="M50 24 V76 M24 50 H76"/></svg>',
+        grid: '<svg class="glyph" viewBox="0 0 100 100" fill="currentColor"><circle cx="28" cy="28" r="11"/><circle cx="50" cy="28" r="11"/><circle cx="72" cy="28" r="11"/><circle cx="28" cy="50" r="11"/><circle cx="50" cy="50" r="11"/><circle cx="72" cy="50" r="11"/><circle cx="28" cy="72" r="11"/><circle cx="50" cy="72" r="11"/><circle cx="72" cy="72" r="11"/></svg>',
         // scenes, scripts and buttons on Controls (see RUN_DOMAINS)
         palette: '<svg class="glyph" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><path d="M50 16 C29 16 15 31 15 50 C15 69 29 84 47 84 C54 84 57 79 55 73 C53 67 56 62 63 62 H71 C80 62 85 55 85 46 C85 28 70 16 50 16 Z"/><circle cx="33" cy="47" r="5" fill="currentColor" stroke="none"/><circle cx="44" cy="31" r="5" fill="currentColor" stroke="none"/><circle cx="62" cy="31" r="5" fill="currentColor" stroke="none"/><circle cx="72" cy="46" r="5" fill="currentColor" stroke="none"/></svg>',
         script: '<svg class="glyph" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="16" width="56" height="68" rx="9"/><path d="M36 36 H64 M36 50 H64 M36 64 H52"/></svg>',
@@ -188,6 +189,9 @@
             '<section id="apps" class="overlay" hidden><div class="panel wide">' +
                 '<h2>Apps in the dock</h2><p id="appsCount" class="hint left"></p><ul id="appsList" class="picklist"></ul>' +
                 '<p id="appsHint" class="hint"></p></div></section>' +
+            '<section id="allapps" class="overlay" hidden><div class="panel wide">' +
+                '<h2>All apps</h2><p id="allappsCount" class="hint left"></p><ul id="allappsList" class="applist"></ul>' +
+                '<p class="hint">Arrows to choose &middot; OK to open &middot; Back to close</p></div></section>' +
             '<section id="editor" class="overlay" hidden><div class="panel">' +
                 '<h2>Home Assistant address</h2>' +
                 '<p class="hint left">The IP is enough, for example 192.168.1.10. Haven adds :8123/local/haven/ itself.</p>' +
@@ -2050,7 +2054,7 @@
 
     // Can Down / OK from the toolbar land on something on this page?
     function pageCanFocus(p) {
-        if (p === P_HOME) { return dockApps().length > 0 || sensorsFocusable(); }
+        if (p === P_HOME) { return dockTileCount() > 0 || sensorsFocusable(); }
         if (p === P_LIB) { return !!lib.loadedAt; }
         if (p === P_MUS) { return musHasFocus(); }
         return itemsOf(p).length > 0;
@@ -2061,7 +2065,7 @@
         if (!pageCanFocus(p)) { return; }
         tabFocus = null;
         if (p === P_HOME) {
-            if (sel[0] === 'dock' && !dockApps().length) { sel[0] = 'dock'; senEnter(); return; }
+            if (sel[0] === 'dock' && !dockTileCount()) { sel[0] = 'dock'; senEnter(); return; }
             if (String(sel[0]).indexOf('sen:') === 0 && !itemByKey(0, sel[0])) { sel[0] = 'dock'; }
         } else if (p === P_LIB) {
             sel[p] = 'lib';
@@ -2180,7 +2184,7 @@
         if (best) { sel[page] = best.key; applyFocus(); }
         else if (dx) { toEdge(dx > 0 ? 'r' : 'l'); }
         else if (dy < 0) { toTabs(); }                                  // top row: up to the toolbar
-        else if (page === P_HOME && dockApps().length) { sel[0] = 'dock'; applyFocus(); }   // sensors: down to the dock
+        else if (page === P_HOME && dockTileCount()) { sel[0] = 'dock'; applyFocus(); }   // sensors: down to the dock
     }
 
     // Keys while the pages are showing (no panel open). Returns false if not used.
@@ -2268,13 +2272,13 @@
     function homeSensors() { return cfg.senLoc === 'controls' ? [] : selectedOf('sensor').slice(0, MAX_SENSORS); }
     function ctlSensors() { return cfg.senLoc === 'controls' ? selectedOf('sensor').slice(0, MAX_SENSORS) : []; }
     function sensorRows() { return Math.ceil(homeSensors().length / SEN_COLS); }
-    function sensorRowsVisible() { return dockApps().length ? 3 : 5; }
+    function sensorRowsVisible() { return dockTileCount() ? 3 : 5; }
     function sensorsFocusable() { return !$('senBox').hidden && sensorRows() > sensorRowsVisible(); }
 
     function homeHasFocus() {
         var s = sel[0] || '';
         if (s.indexOf('sen:') === 0) { return sensorsFocusable() && !!itemByKey(0, s); }
-        if (s === 'dock') { return dockApps().length > 0; }
+        if (s === 'dock') { return dockTileCount() > 0; }
         return s.indexOf('edge:') === 0;
     }
 
@@ -2302,13 +2306,13 @@
         }
         senTop = Math.max(0, Math.min(maxTop, senTop));
         track.style.transform = 'translate3d(0,' + (-senTop * SEN_ROW_H) + 'px,0)';
-        var c = (dockApps().length ? 'withdock' : 'nodock') + (/stale/.test(box.className) ? ' stale' : '') +
+        var c = (dockTileCount() ? 'withdock' : 'nodock') + (/stale/.test(box.className) ? ' stale' : '') +
             (senTop > 0 ? ' fade-t' : '') + (senTop < maxTop ? ' fade-b' : '');
         if (box.className !== c) { box.className = c; }
         var bar = $('senBar');
-        bar.className = (maxTop > 0 && !box.hidden ? 'show ' : '') + (dockApps().length ? 'withdock' : 'nodock');
+        bar.className = (maxTop > 0 && !box.hidden ? 'show ' : '') + (dockTileCount() ? 'withdock' : 'nodock');
         if (maxTop > 0) {
-            var h = dockApps().length ? 340 : 732;
+            var h = dockTileCount() ? 340 : 732;
             bar.firstChild.style.height = Math.round(h * vis / rows) + 'px';
             bar.firstChild.style.transform = 'translate3d(0,' + Math.round(h * senTop / rows) + 'px,0)';
         }
@@ -5495,6 +5499,9 @@
 
     function dockApps() { return cfg.dockApps || ['youtube', 'internet']; }
 
+    // The dock always ends with a fixed "All apps" tile, even when the user's list is empty.
+    function dockTileCount() { return dockApps().length + 1; }
+
     function installedInfo(id) {
         if (!installedApps) { return null; }
         for (var i = 0; i < installedApps.length; i++) { if (installedApps[i].id === id) { return installedApps[i]; } }
@@ -5554,6 +5561,8 @@
             var def = appDef(entry);
             items.push({ app: entry, label: def.name, glyph: def.glyph });
         });
+        // A fixed last tile: the launcher for everything installed on the TV.
+        items.push({ action: 'allapps', label: 'All apps', glyph: 'grid' });
         var sig = cfg.icons + '|';
         each(items, function (d) { sig += (d.app || d.action || d.camera) + '=' + d.label + ';'; });
         if (sig === dockSignature) { return; }
@@ -5811,7 +5820,9 @@
     function activateTile(t) {
         t.className += ' pressed';
         setTimeout(function () { t.className = t.className.replace(/\s*pressed/g, ''); }, 160);
-        if (t.getAttribute('data-action') === 'settings') { openSettings(); return; }
+        var action = t.getAttribute('data-action');
+        if (action === 'settings') { openSettings(); return; }
+        if (action === 'allapps') { openAllApps(); return; }
         cfg.focus = tileEntry(t);
         save('focus');
         if (t.getAttribute('data-camera')) { openCamera(t.getAttribute('data-camera')); return; }
@@ -5821,6 +5832,134 @@
             toast(why === 'preview mode' ? 'Preview mode: this would open ' + app.name
                 : app.name + ' not found. Press Yellow to see installed apps.', 4000);
         });
+    }
+
+    // ------------------------------------------------------------------ all apps
+    //
+    // The fixed last dock tile opens this launcher: every installed app, with its icon when
+    // the TV has one. Arrows move the highlight, OK (or a click) opens the app, Back returns.
+
+    var ALLAPPS_COLS = 5, allRow = 0, allItems = [], allReturn = 'dock';
+
+    // Everything the TV reports, without Haven itself or apps the TV marks hidden.
+    function allAppsList() {
+        if (!installedApps) { return null; }
+        var seen = {}, list = [];
+        each(installedApps, function (app) {
+            if (app.show === false || SELF_ID.test(app.id) || seen[app.id]) { return; }
+            seen[app.id] = true;
+            list.push(app);
+        });
+        list.sort(function (a, b) {
+            var x = a.name.toLowerCase(), y = b.name.toLowerCase();
+            return x < y ? -1 : (x > y ? 1 : 0);
+        });
+        return list;
+    }
+
+    function openAllApps() {
+        allReturn = mode === 'settings' ? 'settings' : 'dock';
+        mode = 'allapps';
+        allRow = 0;
+        $('settings').hidden = true;
+        $('allapps').hidden = false;
+        renderAllApps();
+        H.apps.list(function (list) {
+            if (list) { installedApps = list; }
+            if (mode === 'allapps') { renderAllApps(); }
+        });
+    }
+
+    function closeAllApps() {
+        $('allapps').hidden = true;
+        if (allReturn === 'settings') {
+            $('settings').hidden = false;
+            mode = 'settings';
+            renderSettings();
+        } else {
+            mode = 'dock';
+            renderDock();
+        }
+    }
+
+    function openAppFromList(app) {
+        H.apps.launch({ name: app.name, ids: [app.id] }, function (ok, why) {
+            if (ok) { return; }
+            toast(why === 'preview mode' ? 'Preview mode: this would open ' + app.name
+                : app.name + ' not found.', 4000);
+        });
+    }
+
+    function moveAllApps(dir) {
+        var items = $('allappsList').querySelectorAll('li.item');
+        if (!items.length) { return; }
+        allRow = Math.max(0, Math.min(items.length - 1, allRow + dir));
+        each(items, function (li, i) { setFocused(li, i === allRow); });
+        var box = $('allappsList'), r = items[allRow];
+        var top = r.offsetTop - box.offsetTop;
+        if (allRow === 0) { box.scrollTop = 0; }
+        else if (top - 12 < box.scrollTop) { box.scrollTop = top - 12; }
+        else if (top + r.offsetHeight > box.scrollTop + box.clientHeight) { box.scrollTop = top + r.offsetHeight - box.clientHeight; }
+    }
+
+    function renderAllApps(focusId) {
+        var ul = $('allappsList');
+        var keep = focusId !== undefined ? focusId : (allItems[allRow] ? allItems[allRow].id : null);
+        var list = allAppsList();
+        ul.innerHTML = '';
+        allItems = [];
+        $('allappsCount').textContent = list ? (list.length + (list.length === 1 ? ' app' : ' apps') + ' installed') : '';
+        if (!list) {
+            var msg = document.createElement('li');
+            msg.className = 'message';
+            msg.textContent = H.isTV ? 'Loading installed apps…' : 'Preview mode: the installed-app list only exists on the TV.';
+            ul.appendChild(msg);
+            allRow = 0;
+            return;
+        }
+        each(list, function (app) {
+            var li = document.createElement('li');
+            li.className = 'item';
+            li.setAttribute('data-id', app.id);
+            var face = document.createElement('div');
+            face.className = 'face';
+            var glyph = document.createElement('span');
+            glyph.className = 'glyph mono';
+            glyph.textContent = monogram(app.name);
+            face.appendChild(glyph);
+            if (app.iconPath) {
+                var img = document.createElement('img');
+                img.alt = '';
+                // Drop the initials from the flex row, or the icon sits beside an invisible box.
+                img.onload = function () { if (glyph.parentNode) { glyph.parentNode.removeChild(glyph); } };
+                img.onerror = function () { if (img.parentNode) { img.parentNode.removeChild(img); } };
+                img.src = app.iconPath.charAt(0) === '/' ? 'file://' + app.iconPath : app.iconPath;
+                face.appendChild(img);
+            }
+            var name = document.createElement('span');
+            name.className = 'name';
+            name.textContent = app.name;
+            li.appendChild(face);
+            li.appendChild(name);
+            li.onclick = function () { openAppFromList(app); };
+            ul.appendChild(li);
+            allItems.push(app);
+        });
+        var k = -1, i;
+        for (i = 0; i < allItems.length; i++) { if (allItems[i].id === keep) { k = i; break; } }
+        allRow = k >= 0 ? k : Math.max(0, Math.min(allRow, allItems.length - 1));
+        moveAllApps(0);
+    }
+
+    function onAllAppsKey(k) {
+        if (k === KEY.UP) { moveAllApps(-ALLAPPS_COLS); }
+        else if (k === KEY.DOWN) { moveAllApps(ALLAPPS_COLS); }
+        else if (k === KEY.LEFT) { moveAllApps(-1); }
+        else if (k === KEY.RIGHT) { moveAllApps(1); }
+        else if (k === KEY.ENTER) { var app = allItems[allRow]; if (app) { openAppFromList(app); } }
+        else if (k === KEY.YELLOW || k === KEY.Y || isBack(k)) { closeAllApps(); }
+        else { return false; }
+        return true;
     }
 
     // ------------------------------------------------------------------ app picker
@@ -6092,7 +6231,7 @@
 
     // ------------------------------------------------------------------ settings panel
 
-    var mode = 'dock';      // dock | settings | picker | apps | screens | dim | editor | diag | camera | video
+    var mode = 'dock';      // dock | settings | picker | apps | allapps | screens | dim | editor | diag | camera | video
     var setRow = 0;
     var updateText = '';
 
@@ -6151,7 +6290,7 @@
     function closeOverlays() {
         jfStopQc();
         jfBlurInput();
-        each(['settings', 'picker', 'apps', 'screens', 'editor', 'diag', 'jf'], function (id) { $(id).hidden = true; });
+        each(['settings', 'picker', 'apps', 'allapps', 'screens', 'editor', 'diag', 'jf'], function (id) { $(id).hidden = true; });
         var input = $('addr');
         if (input) { input.blur(); }
         mode = 'dock';
@@ -6343,6 +6482,8 @@
             handled = onJfKey(k);
         } else if (mode === 'apps') {
             handled = onAppsKey(k);
+        } else if (mode === 'allapps') {
+            handled = onAllAppsKey(k);
         } else if (mode === 'screens') {
             handled = onScreensKey(k);
         } else if (k === KEY.YELLOW || k === KEY.Y) {
