@@ -48,35 +48,180 @@
 
     var MAX_SENSORS = 30, MAX_BUTTONS = 48, MAX_CAMERAS = 9;
 
+    // ------------------------------------------------------------------ themes
+    //
+    // A theme is the dark/light palette in style.css (its --var block) plus the variables it
+    // overrides here. Settings > Theme picks one; 'auto' is Default by night, Light by day.
+    // To make a theme: copy an entry, change the id and label, list only the variables it changes.
+    // dark: true keeps the white-on-dark icon colours in style.css, false is a light palette.
+    var THEMES = [
+        { id: 'dark', label: 'Default', dark: true, vars: {} },
+        { id: 'light', label: 'Light', dark: false, vars: {} },
+        { id: 'slate', label: 'Slate', dark: true, vars: {
+            '--fg': '#eaf0f4', '--fg-dim': 'rgba(234, 240, 244, 0.62)',
+            '--card-bg': 'rgba(30, 38, 44, 0.6)', '--card-border': 'rgba(255, 255, 255, 0.13)',
+            '--tile-bg': 'rgba(255, 255, 255, 0.13)', '--tile-border': 'rgba(255, 255, 255, 0.2)',
+            '--focus-bg': '#eaf0f4', '--focus-fg': '#0f171c',
+            '--panel-bg': '#141b20', '--panel-fg': '#eaf0f4', '--panel-dim': 'rgba(234, 240, 244, 0.55)',
+            '--panel-soft': 'rgba(255, 255, 255, 0.06)', '--panel-hover': 'rgba(255, 255, 255, 0.12)',
+            '--panel-border': 'rgba(255, 255, 255, 0.1)',
+            '--toast-bg': 'rgba(18, 24, 29, 0.94)', '--toast-fg': '#eaf0f4',
+            '--chip-bg': 'rgba(30, 38, 44, 0.6)', '--chip-fg': '#eaf0f4',
+            '--chip-on-bg': '#8fe3d0', '--chip-on-fg': '#052621',
+            '--veil': 'rgba(6, 12, 14, 0.6)', '--icon-bg': 'rgba(255, 255, 255, 0.12)',
+            '--ok': '#8fe3b0', '--music': '#8fe3d0',
+            '--wx': '#7fcfe0', '--wx-focus': '#2b7f96', '--bar': '#8fe3d0'
+        } },
+        // Night City: the palette of the MIT "Blade Runner" Obsidian theme by DuckTapeKiller.
+        { id: 'nightcity', label: 'Night City', dark: true, vars: {
+            '--r': '0',                        // machined, straight corners
+            '--font': '"Haven Tomorrow", "SamsungOne", sans-serif',
+            '--fg': '#eef4fb', '--fg-dim': 'rgba(200, 211, 226, 0.7)',
+            '--card-bg': 'rgba(11, 15, 24, 0.62)', '--card-border': 'rgba(94, 220, 240, 0.18)',
+            '--tile-bg': 'rgba(21, 28, 40, 0.62)', '--tile-border': 'rgba(94, 220, 240, 0.22)',
+            '--focus-bg': '#22e0f5', '--focus-fg': '#04060b',
+            '--panel-bg': '#0b0f18', '--panel-fg': '#c8d3e2', '--panel-dim': '#94a1b5',
+            '--panel-soft': 'rgba(21, 28, 40, 0.7)', '--panel-hover': '#151c28', '--panel-border': '#1e2735',
+            '--toast-bg': 'rgba(11, 15, 24, 0.95)', '--toast-fg': '#eef4fb',
+            '--chip-bg': 'rgba(11, 15, 24, 0.62)', '--chip-fg': '#c8d3e2',
+            '--chip-on-bg': '#22e0f5', '--chip-on-fg': '#04060b',
+            '--overlay': 'rgba(2, 4, 8, 0.72)', '--veil': 'rgba(4, 6, 11, 0.6)',
+            '--icon-bg': 'rgba(200, 234, 245, 0.12)',
+            '--ok': '#6ef7a0', '--music': '#ffb13d',
+            '--wx': '#22e0f5', '--wx-focus': '#0a7183', '--bar': '#ff4fa3'
+        } },
+        // Comic Book: the printed page — cream stock, ink outlines, primary colours and
+        // halftone screens. style.css draws the heavy lines and hard shadows under #stage.cb.
+        { id: 'comic', label: 'Comic Book', dark: false, chrome: 'cb', vars: {
+            '--r': '0',
+            '--fg': '#101014', '--fg-dim': 'rgba(16, 16, 20, 0.66)',
+            // the paper fades are kept light so they veil neither the wallpaper nor the dock
+            // labels; a crisp paper halo on the text does the legibility work instead
+            '--shade-top': 'rgba(255, 248, 230, 0.46)', '--shade-bottom': 'rgba(255, 248, 230, 0.52)',
+            '--text-shadow': '0 2px 0 rgba(255, 248, 230, 0.9), 0 0 10px rgba(255, 248, 230, 0.85)',
+            '--card-bg': 'rgba(255, 248, 230, 0.93)', '--card-border': '#101014',
+            '--tile-bg': 'rgba(255, 248, 230, 0.94)', '--tile-border': '#101014', '--tile-fg': '#101014',
+            '--focus-bg': '#ffd400', '--focus-fg': '#101014',
+            '--panel-bg': '#fff8e6', '--panel-fg': '#101014', '--panel-dim': '#6b6470',
+            '--panel-soft': '#f3e7c6', '--panel-hover': '#ffe9a8', '--panel-border': '#101014',
+            '--toast-bg': '#e23636', '--toast-fg': '#ffffff',
+            '--chip-bg': 'rgba(255, 248, 230, 0.93)', '--chip-fg': '#101014',
+            '--chip-on-bg': '#1450a3', '--chip-on-fg': '#ffffff',
+            '--overlay': 'rgba(10, 10, 16, 0.6)', '--veil': 'rgba(255, 248, 230, 0.6)',
+            '--icon-bg': '#f3e7c6',
+            '--ok': '#1a7f37', '--music': '#e23636',
+            '--wx': '#1450a3', '--wx-focus': '#e23636', '--bar': '#e23636'
+        } },
+        // Woodtype: the palette of the MIT "Woodtype" Obsidian theme by abdallahaladl.
+        // Cream paper turned ink-dark for a TV: heavy white lines, hard offset shadows
+        // (style.css draws those under #stage.wt), squared corners and DM Sans.
+        { id: 'woodtype', label: 'Woodtype', dark: true, chrome: 'wt', vars: {
+            '--r': '0',
+            '--font': '"Haven Woodtype", "SamsungOne", sans-serif',
+            '--fg': '#ffffff', '--fg-dim': 'rgba(255, 255, 255, 0.66)',
+            '--text-shadow': '2px 2px 0 rgba(0, 0, 0, 0.6)',
+            '--card-bg': 'rgba(17, 17, 17, 0.82)', '--card-border': '#ffffff',
+            '--tile-bg': 'rgba(26, 26, 26, 0.85)', '--tile-border': '#ffffff', '--tile-fg': '#ffffff',
+            '--focus-bg': '#5294ff', '--focus-fg': '#000000',
+            '--panel-bg': '#111111', '--panel-fg': '#ffffff', '--panel-dim': '#b9b9b9',
+            '--panel-soft': '#232323', '--panel-hover': '#2f2f2f', '--panel-border': '#ffffff',
+            '--toast-bg': '#facc00', '--toast-fg': '#000000',
+            '--chip-bg': 'rgba(26, 26, 26, 0.85)', '--chip-fg': '#e8e8e8',
+            '--chip-on-bg': '#facc00', '--chip-on-fg': '#000000',
+            '--overlay': 'rgba(0, 0, 0, 0.74)', '--veil': 'rgba(0, 0, 0, 0.55)',
+            '--icon-bg': '#232323',
+            '--ok': '#05e17a', '--music': '#ff4d50',
+            '--wx': '#facc00', '--wx-focus': '#7a5c00', '--bar': '#facc00'
+        } },
+        // Switch: the Horizon OS home screen — grey system background, white tiles with
+        // hairline edges and soft shadows, cyan focus. style.css draws those under #stage.sw.
+        { id: 'switch', label: 'Switch', dark: false, chrome: 'sw', vars: {
+            '--r': '0.42',
+            '--fg': '#2b2b2b', '--fg-dim': 'rgba(43, 43, 43, 0.66)',
+            '--shade-top': 'rgba(238, 238, 238, 0.82)', '--shade-bottom': 'rgba(238, 238, 238, 0.86)',
+            '--text-shadow': '0 1px 3px rgba(255, 255, 255, 0.9)',
+            '--card-bg': 'rgba(255, 255, 255, 0.95)', '--card-border': '#dcdcdc',
+            '--tile-bg': 'rgba(255, 255, 255, 0.96)', '--tile-border': '#dcdcdc', '--tile-fg': '#2b2b2b',
+            '--focus-bg': '#ffffff', '--focus-fg': '#2b2b2b',
+            '--panel-bg': '#fafafa', '--panel-fg': '#2b2b2b', '--panel-dim': '#6f6f6f',
+            '--panel-soft': '#efefef', '--panel-hover': '#e3e3e3', '--panel-border': '#dcdcdc',
+            '--toast-bg': '#2b2b2b', '--toast-fg': '#ffffff',
+            '--chip-bg': 'rgba(255, 255, 255, 0.95)', '--chip-fg': '#2b2b2b',
+            '--chip-on-bg': '#0ab9e6', '--chip-on-fg': '#ffffff',
+            '--overlay': 'rgba(90, 90, 90, 0.5)', '--veil': 'rgba(235, 235, 235, 0.6)',
+            '--icon-bg': '#efefef',
+            '--ok': '#12b36b', '--music': '#e60012',
+            '--wx': '#0ab9e6', '--wx-focus': '#067a97', '--bar': '#e60012'
+        } },
+        // Geocities 98: the MIT Obsidian theme by b1rdmania — midnight starfield navy, neon
+        // magenta frames, cyan and yellow text, Comic Neue. style.css draws the glow under #stage.gc.
+        { id: 'geocities', label: 'Geocities 98', dark: true, chrome: 'gc', vars: {
+            '--r': '0',
+            '--font': '"Haven Geocities", "SamsungOne", cursive',
+            '--fg': '#eafcff', '--fg-dim': 'rgba(234, 252, 255, 0.8)',
+            '--shade-top': 'rgba(0, 0, 34, 0.62)', '--shade-bottom': 'rgba(0, 0, 34, 0.7)',
+            '--text-shadow': '0 0 4px rgba(0, 0, 34, 0.95), 0 0 10px rgba(0, 0, 34, 0.8)',
+            '--card-bg': 'rgba(0, 0, 58, 0.9)', '--card-border': '#ff00ff',
+            '--tile-bg': 'rgba(0, 0, 58, 0.9)', '--tile-border': '#ff00ff', '--tile-fg': '#ffff33',
+            '--focus-bg': '#ffff00', '--focus-fg': '#000022',
+            '--panel-bg': '#00003a', '--panel-fg': '#eafcff', '--panel-dim': '#66ccff',
+            '--panel-soft': '#10004a', '--panel-hover': '#3a0080', '--panel-border': '#ff00ff',
+            '--toast-bg': '#ff00ff', '--toast-fg': '#000022',
+            '--chip-bg': 'rgba(0, 0, 58, 0.9)', '--chip-fg': '#00ffff',
+            '--chip-on-bg': '#ff00ff', '--chip-on-fg': '#15002e',
+            '--overlay': 'rgba(0, 0, 34, 0.82)', '--veil': 'rgba(0, 0, 34, 0.6)',
+            '--icon-bg': '#10004a',
+            '--ok': '#00ff66', '--music': '#ff3366',
+            '--wx': '#00ffff', '--wx-focus': '#ffff33', '--bar': '#ff00ff'
+        } }
+    ];
+
+    // Every theme above, plus the sun-driven automatic one, for the Theme setting.
+    function themeOptions() {
+        var out = [];
+        each(THEMES, function (t) { out.push([t.id, t.label]); });
+        out.push(['auto', 'Auto (Default by night, Light by day)']);
+        return out;
+    }
+
+    function themeById(id) {
+        for (var i = 0; i < THEMES.length; i++) { if (THEMES[i].id === id) { return THEMES[i]; } }
+        return THEMES[0];                    // a theme that left the list falls back to the default
+    }
+
     // ------------------------------------------------------------------ settings
 
     var SETTINGS_DEF = [
-        { key: 'interval', label: 'Change wallpaper',
+        { sec: 'Wallpaper', key: 'interval', label: 'Change wallpaper',
           options: [[30, 'Every 30 seconds'], [60, 'Every minute'], [300, 'Every 5 minutes'], [1800, 'Every 30 minutes'], [0, 'Never']] },
+        { key: 'saver', label: 'Screen saver',
+          options: [[0, 'Off'], [5, 'After 5 minutes'], [10, 'After 10 minutes'], [15, 'After 15 minutes'], [30, 'After 30 minutes']] },
         { key: 'source', label: 'Wallpapers',
-          options: [['both', 'Built-in + Home Assistant'], ['ha', 'Home Assistant'], ['builtin', 'Built-in']] },
+          options: [['both', 'Built-in + Home Assistant'], ['ha', 'Home Assistant'], ['builtin', 'Built-in'],
+                    ['online-season', 'Online: seasons and effects'], ['online-nature', 'Online: nature'], ['online-curated', 'Online: editors\' picks']] },
         { key: 'motion', label: 'Slow wallpaper motion', options: [[false, 'Off (fastest)'], [true, 'On']] },
-        { key: 'season', label: 'Seasonal effects', options: [] },     // filled in by fxOptions()
-        { key: 'wxStyle', label: 'Weather style', options: [['a', 'Today and week'], ['b', 'Next 24 hours and week']] },
-        { key: 'theme', label: 'Theme', options: [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto (light by day)']] },
-        { key: 'clock24', label: 'Clock', options: [[true, '24-hour'], [false, '12-hour']] },
-        { key: 'icons', label: 'Tile icons', options: [['simple', 'Simple'], ['original', 'App icons']] },
         { key: 'captions', label: 'Wallpaper names', options: [[true, 'Show'], [false, 'Hide']] },
-        { key: '_screens', label: 'Screens', action: 'screens' },
+        { key: 'season', label: 'Seasonal effects', options: [] },     // filled in by fxOptions()
+        { sec: 'Clock and weather', key: 'clock24', label: 'Clock', options: [[true, '24-hour'], [false, '12-hour']] },
+        { key: 'wxStyle', label: 'Weather style', options: [['a', 'Today and week'], ['b', 'Next 24 hours and week']] },
+        { sec: 'Look', key: 'theme', label: 'Theme', options: [] },     // filled in by themeOptions()
+        { key: 'icons', label: 'Tile icons', options: [['simple', 'Simple'], ['original', 'App icons']] },
+        { sec: 'Screens and dock', key: '_screens', label: 'Screens', action: 'screens' },
         { key: '_apps', label: 'Apps in the dock', action: 'apps' },
         { key: '_widgets', label: 'Home Assistant widgets', action: 'widgets' },
         { key: 'senLoc', label: 'Sensors location', options: [['home', 'Home'], ['controls', 'Controls']] },
-        { key: '_jellyfin', label: 'Jellyfin', action: 'jellyfin' },
+        { sec: 'Services', key: '_jellyfin', label: 'Jellyfin', action: 'jellyfin' },
         { key: 'musDir', label: 'Music folder', options: [] },            // filled in by musDirOptions()
         { key: '_address', label: 'Home Assistant address', action: 'address' },
-        { key: '_update', label: 'Check for design update', action: 'update' },
+        { key: '_pexels', label: 'Online photos', action: 'pexels' },
+        { sec: 'System', key: '_update', label: 'Check for design update', action: 'update' },
         { key: '_rebuild', label: 'Rebuild app list', action: 'rebuild' },
         { key: '_diag', label: 'Installed apps and status', action: 'diag' }
     ];
 
     // widgets: entity IDs in display order; null = never chosen, so suggestions get picked.
     // dockApps: app IDs in dock order; null = never chosen, so YouTube and Internet are used.
-    var DEFAULTS = { interval: 60, source: 'both', motion: false, season: 'auto', wxStyle: 'a', jfConvert: 'audio', jfMaxRes: 'auto', jfLibrary: 'show', theme: 'dark', clock24: true,
+    var DEFAULTS = { interval: 60, saver: 0, source: 'both', motion: false, season: 'auto', wxStyle: 'a', jfConvert: 'audio', jfMaxRes: 'auto', jfLibrary: 'show', theme: 'dark', clock24: true,
         icons: 'simple', captions: true, focus: null, widgets: null, dockApps: null, screens: null, screensOff: null,
         musDir: '', musDirName: '', musShuffle: false, musRepeat: 'all', senLoc: 'home' };
     var cfg = {};
@@ -148,8 +293,10 @@
                 '<section class="page" id="pageCameras"><section id="camArea"></section></section>' +
                 '<section class="page" id="pageLibrary"><section id="libArea"></section><section id="libDetail"></section></section>' +
                 '<section class="page" id="pageMusic"><section id="musArea"></section></section>' +
+                '<section class="page" id="pageEnergy"><section id="enArea"></section></section>' +
             '</div>' +
             '<div id="tabs"></div>' +
+            '<div id="saverCap"></div>' +
             '<header id="clock"><div id="time">--:--</div><div id="date"></div></header>' +
             '<div id="haStatus"></div>' +
             '<div id="musMini" hidden><span class="eq"><i></i><i></i><i></i></span><span id="musMiniText"></span><b class="mb"><i id="musMiniFill"></i></b></div>' +
@@ -178,7 +325,7 @@
             '</section>' +
             '<section id="trk" hidden></section>' +
             '<section id="settings" class="overlay" hidden><div class="panel">' +
-                '<h2>Haven settings</h2><ul id="settingsRows"></ul>' +
+                '<h2>Haven settings</h2><div id="settingsRows"></div>' +
                 '<p class="hint">Up / Down to choose &middot; Left / Right to change &middot; Back to close</p></div></section>' +
             '<section id="picker" class="overlay" hidden><div class="panel wide">' +
                 '<h2>Home Assistant widgets</h2><p id="pickCount" class="hint left"></p><ul id="pickList" class="picklist"></ul>' +
@@ -193,8 +340,8 @@
                 '<h2>All apps</h2><p id="allappsCount" class="hint left"></p><ul id="allappsList" class="applist"></ul>' +
                 '<p class="hint">Arrows to choose &middot; OK to open &middot; Back to close</p></div></section>' +
             '<section id="editor" class="overlay" hidden><div class="panel">' +
-                '<h2>Home Assistant address</h2>' +
-                '<p class="hint left">The IP is enough, for example 192.168.1.10. Haven adds :8123/local/haven/ itself.</p>' +
+                '<h2 id="editTitle">Home Assistant address</h2>' +
+                '<p class="hint left" id="editHint">The IP is enough, for example 192.168.1.10. Haven adds :8123/local/haven/ itself.</p>' +
                 '<input id="addr" type="text" autocomplete="off" spellcheck="false">' +
                 '<p class="hint">OK or Done to save &middot; Back to cancel</p></div></section>' +
             '<section id="jf" class="overlay" hidden><div class="panel jfpanel" id="jfPanel"></div></section>' +
@@ -208,20 +355,31 @@
 
     // ------------------------------------------------------------------ theme
 
-    function applyTheme() {
-        var dark = cfg.theme === 'dark';
-        if (cfg.theme === 'auto') {
-            var sun = ha.states['sun.sun'];
-            if (sun && (sun.state === 'below_horizon' || sun.state === 'above_horizon')) {
-                dark = sun.state === 'below_horizon';
-            } else {
-                var h = new Date().getHours();
-                dark = h < 7 || h >= 19;
-            }
+    function themeNow() {
+        if (cfg.theme !== 'auto') { return themeById(cfg.theme); }
+        var sun = ha.states['sun.sun'], dark;
+        if (sun && (sun.state === 'below_horizon' || sun.state === 'above_horizon')) {
+            dark = sun.state === 'below_horizon';
+        } else {
+            var h = new Date().getHours();
+            dark = h < 7 || h >= 19;
         }
-        var stage = $('stage');
-        var want = 'theme-' + (dark ? 'dark' : 'light') + (/avplay-on/.test(stage.className) ? ' avplay-on' : '');
+        return themeById(dark ? 'dark' : 'light');
+    }
+
+    var appliedTheme = '', appliedVars = [];
+    function applyTheme() {
+        var t = themeNow(), stage = $('stage'), k;
+        var want = 'theme-' + (t.dark ? 'dark' : 'light') + (t.chrome ? ' ' + t.chrome : '') +
+                   (/avplay-on/.test(stage.className) ? ' avplay-on' : '');
         if (stage.className !== want) { stage.className = want; }
+        if (appliedTheme === t.id) { return; }        // set the palette only when the theme changes
+        appliedTheme = t.id;
+        each(appliedVars, function (n) { stage.style.removeProperty(n); });
+        appliedVars = [];
+        for (k in t.vars) {
+            if (t.vars.hasOwnProperty(k)) { stage.style.setProperty(k, t.vars[k]); appliedVars.push(k); }
+        }
     }
 
     // ------------------------------------------------------------------ clock
@@ -438,6 +596,7 @@
             userId: jf.userId, parentId: q.parentId, startIndex: q.startIndex || 0, limit: q.limit === undefined ? 60 : q.limit,
             sortBy: q.sortBy || 'SortName', sortOrder: q.sortOrder || 'Ascending', includeItemTypes: q.includeItemTypes,
             recursive: q.recursive, filters: q.filters, searchTerm: q.searchTerm, nameLessThan: q.nameLessThan,
+            collapseBoxSetItems: false,          // a Jellyfin collection must not swallow the titles it holds
             fields: JF_FIELDS + ',SortName', enableUserData: true
         } });
     }
@@ -453,6 +612,33 @@
     }
 
     function jfItem(id) { return jfRequest('GET', '/Items/' + id, { query: { userId: jf.userId, fields: 'Chapters,MediaStreams,Genres,Overview' } }); }
+
+    // A series: its seasons, and the episodes of one season.
+    function jfSeasons(id) {
+        return jfRequest('GET', '/Shows/' + id + '/Seasons', { query: { userId: jf.userId,
+            fields: 'PrimaryImageAspectRatio,UserData', enableUserData: true } });
+    }
+
+    function jfEpisodes(seriesId, seasonId) {
+        return jfRequest('GET', '/Shows/' + seriesId + '/Episodes', { query: { userId: jf.userId, seasonId: seasonId,
+            fields: 'PrimaryImageAspectRatio,RunTimeTicks,UserData', enableUserData: true,
+            sortBy: 'ParentIndexNumber,IndexNumber', sortOrder: 'Ascending' } });
+    }
+
+    // The episode to play next in a series, across seasons: the one part way through, else the
+    // next unwatched one (Jellyfin's own Next up, which leaves specials out).
+    function jfNextUp(seriesId) {
+        return jfRequest('GET', '/Shows/NextUp', { query: { userId: jf.userId, seriesId: seriesId, limit: 1,
+            fields: 'PrimaryImageAspectRatio,RunTimeTicks,UserData', enableUserData: true } });
+    }
+
+    // The episode right after `ep` in its series, across seasons: the list starts at `ep`,
+    // so the second item is the next one (one item means the series ends there).
+    function jfEpisodeAfter(seriesId, episodeId) {
+        return jfRequest('GET', '/Shows/' + seriesId + '/Episodes', { query: { userId: jf.userId, startItemId: episodeId, limit: 2,
+            fields: 'PrimaryImageAspectRatio,RunTimeTicks,UserData', enableUserData: true,
+            sortBy: 'ParentIndexNumber,IndexNumber', sortOrder: 'Ascending' } });
+    }
 
     function jfSimilar(id, limit) {
         return jfRequest('GET', '/Items/' + id + '/Similar', { query: { userId: jf.userId, limit: limit || 10, fields: JF_FIELDS } });
@@ -510,8 +696,12 @@
         return c;
     }
 
+    // 4K for this TV: detected, or chosen in Settings > Jellyfin for a 4K set that reports itself as 1080p.
+    function jfUhd() { return cfg.jfMaxRes === '2160' || jfDetectCaps().uhd; }
+
     function jfMaxSize() {
         var c = jfDetectCaps(), r = cfg.jfMaxRes;
+        if (r === '2160') { return [3840, 2160]; }
         if (r === '720') { return [1280, 720]; }
         if (r === '1080' || !c.uhd) { return [1920, 1080]; }
         return [3840, 2160];
@@ -826,7 +1016,7 @@
             { type: 'info', label: 'Library page', value: (screenOn(P_LIB) ? 'Shown' : 'Hidden') + ' · Settings > Screens to change' },
             { type: 'option', key: 'jfConvert', label: 'Server conversion', options: JF_CONVERT },
             { type: 'option', key: 'jfMaxRes', label: 'Highest resolution',
-              options: [['auto', 'Auto (this TV: ' + (c.uhd ? '4K' : '1080p') + ')'], ['1080', '1080p'], ['720', '720p']] },
+              options: [['auto', 'Auto (this TV: ' + (c.uhd ? '4K' : '1080p') + ')'], ['2160', '4K (2160p)'], ['1080', '1080p'], ['720', '720p']] },
             { type: 'info', label: 'Audio and subtitle languages', value: jfLanguages() },
             { type: 'caps' },
             { type: 'row', label: 'Change server', act: function () { jfp.addr = jf.url; jfp.info = null; jfShowConnect(true); } },
@@ -1010,6 +1200,7 @@
         caps: jfDetectCaps, profile: jfDeviceProfile, normalize: jfNormalize, defaultUrl: jfDefaultUrl,
         session: function () { return { url: jf.url, userId: jf.userId, userName: jf.userName, state: jf.state, signedIn: jfSignedIn() }; },
         views: jfViews, items: jfItems, resume: jfResume, latest: jfLatest, item: jfItem, similar: jfSimilar, image: jfImage,
+        seasons: jfSeasons, episodes: jfEpisodes, nextUp: jfNextUp, episodeAfter: jfEpisodeAfter,
         playbackInfo: jfPlaybackInfo, resolve: jfResolve, report: jfReport,
         play: function (id, opts) { return jfPlaybackInfo(id, opts).then(function (info) { return jfResolve(id, info); }); },
         player: function () {
@@ -1052,6 +1243,7 @@
     var FX_STOPS = 24;
 
     each(SETTINGS_DEF, function (def) { if (def.key === 'season') { def.options = fxOptions(); } });
+    each(SETTINGS_DEF, function (def) { if (def.key === 'theme') { def.options = themeOptions(); } });
     if (cfg.season === 'on') { cfg.season = 'p:snow'; save('season'); }   // the first test build's "Snow"
 
     var fx = { sig: '', on: false, name: null, why: '', count: 0, plan: null, fps: null, kf: 0, bdayToast: '' };
@@ -1068,7 +1260,7 @@
     // A weather entity: the one on Home if there is one, otherwise the first one in HA.
     function weatherEid() {
         var list = selected(), i;
-        for (i = 0; i < list.length; i++) { if (domainOf(list[i]) === 'weather') { return list[i]; } }
+        for (i = 0; i < list.length; i++) { if (domainOf(list[i]) === 'weather' && !widgetGone(list[i])) { return list[i]; } }
         for (i = 0; i < ha.all.length; i++) { if (domainOf(ha.all[i].entity_id) === 'weather') { return ha.all[i].entity_id; } }
         return null;
     }
@@ -1439,6 +1631,7 @@
     var wallPos = Math.floor(Math.random() * 1000);
     var wallFront = 0, wallTimer = null, haListAt = 0;
 
+    // Built-in and Home Assistant pictures. With online photos they are the fallback, both kinds.
     function playlist() {
         var list = [], now = Date.now(), usable = [];
         if (cfg.source !== 'ha') { list = list.concat(builtinWalls); }
@@ -1469,30 +1662,343 @@
             var wasEmpty = !haWalls.length;
             haWalls = list;
             if (wasEmpty && list.length && cfg.source === 'ha') { nextWall(); }
+            if (wasEmpty && list.length && onlineOn() && !online.shown) { nextLocalWall(); }
         }, function () { /* keep the last list; broken images fall back to built-in */ });
     }
 
+    var wallOnline = [false, false];   // per layer: does it hold an online photo?
+    var wallShown = null;              // the picture on screen, for its caption
+    var wallSeq = 0;
+
+    // The picture is downloaded first and only crossfades in once it has fully arrived. An online
+    // photo that fades out is then dropped from its layer, so only the one on screen is kept.
     function showWall(w, attemptsLeft) {
         var layers = [$('wallA'), $('wallB')];
-        var next = layers[1 - wallFront], prev = layers[wallFront];
-        var img = new Image();
+        var img = new Image(), seq = ++wallSeq;
         img.onload = function () {
+            if (seq !== wallSeq) { return; }            // a newer picture was asked for meanwhile
+            var n = 1 - wallFront, next = layers[n], prev = layers[wallFront], p = wallFront;
             next.style.backgroundImage = 'url("' + w.src + '")';
             next.className = 'wall';
             void next.offsetWidth; // restart the drift animation
             next.className = 'wall on' + (cfg.motion ? ' drift' : '');
             prev.className = 'wall' + (cfg.motion ? ' drift' : '');
-            wallFront = 1 - wallFront;
-            $('caption').textContent = cfg.captions ? w.caption : '';
+            wallOnline[n] = !!w.online;
+            wallFront = n;
+            if (wallOnline[p]) {
+                setTimeout(function () {
+                    if (wallFront !== p) { prev.style.backgroundImage = 'none'; wallOnline[p] = false; }
+                }, 2000);                               // after the 1.6 s crossfade
+            }
+            wallShown = w;
+            $('caption').textContent = $('saverCap').textContent = cfg.captions ? w.caption : '';   // names, and the credits of online photos
+            if (w.online) { online.shown++; online.lastShown = w.credit; }
+            img.onload = img.onerror = null;
         };
         img.onerror = function () {
+            if (seq !== wallSeq) { return; }
+            img.onload = img.onerror = null;
+            if (w.online) { onlineNext(attemptsLeft > 0 ? attemptsLeft - 1 : -1); return; }
             brokenUntil[w.src] = Date.now() + 10 * 60000;
-            if (attemptsLeft > 0) { nextWall(attemptsLeft - 1); }
+            if (attemptsLeft > 0) { nextLocalWall(attemptsLeft - 1); }
         };
         img.src = w.src;
     }
 
+    // ------------------------------------------------------------------ screen saver
+    //
+    // After the chosen idle time on a screen (no overlay, film or camera open) everything fades
+    // out but the wallpapers, the effects, the wallpaper caption and the clock. Any key brings the
+    // screen back and does nothing else, so OK can't launch an app by accident. Only while the
+    // wallpapers change: a still picture with a clock is not much of a saver.
+
+    var saver = { on: false, timer: null };
+
+    function saverArm() {
+        clearTimeout(saver.timer);
+        saver.timer = null;
+        if (!cfg.saver || !cfg.interval || document.hidden) { return; }
+        saver.timer = setTimeout(saverTry, cfg.saver * 60000);
+    }
+
+    function saverTry() {
+        saver.timer = null;
+        if (mode === 'dock' && !trk.open && !document.hidden && cfg.saver && cfg.interval) { saverShow(true); }
+        else { saverArm(); }                    // busy (Settings, a film, a camera): wait another round
+    }
+
+    function saverShow(on) {
+        saver.on = on;
+        var root = document.documentElement;
+        if (on) { root.classList.add('saver'); } else { root.classList.remove('saver'); }
+    }
+
+    // ------------------------------------------------------------------ online photos
+    //
+    // Pexels when a key is set (Settings > Online photos), Wikimedia Commons featured pictures
+    // without one. The TV asks for a list of photos (links and credits only, kept in memory), then
+    // downloads one photo per wallpaper change at screen size. Nothing is stored: the list lives in
+    // memory and the photo that fades out is dropped. With "seasons and effects" the photos follow
+    // whatever Seasonal effects would show now (or a preview of one), else the time of year.
+
+    var ONLINE_TOPICS = {
+        snow: ['snowy landscape', 'snow forest', 'snowy mountains'],
+        christmas: ['snowy village', 'christmas lights snow', 'winter cabin snow'],
+        sleet: ['winter rain', 'icy landscape'],
+        rain: ['rainy landscape', 'rain forest mist'],
+        pouring: ['heavy rain', 'rain storm'],
+        storm: ['thunderstorm', 'lightning storm', 'storm clouds'],
+        fog: ['foggy forest', 'misty mountains', 'fog lake'],
+        stars: ['starry night sky', 'milky way', 'night sky mountains'],
+        golden: ['sunset landscape', 'golden hour landscape'],
+        autumn: ['autumn forest', 'autumn leaves', 'fall landscape'],
+        thanksgiving: ['autumn harvest', 'autumn countryside'],
+        halloween: ['misty autumn forest', 'pumpkins', 'foggy woods night'],
+        valentine: ['red roses', 'pink flowers'],
+        stpatrick: ['green hills', 'ireland landscape'],
+        spring: ['cherry blossom', 'spring flowers meadow', 'blooming trees'],
+        newyear: ['fireworks', 'city lights night'],
+        july4: ['fireworks'],
+        birthday: ['colorful balloons', 'confetti'],
+        winter: ['winter landscape', 'frozen lake', 'snowy mountains'],
+        summer: ['summer landscape', 'beach', 'mountain lake summer'],
+        night: ['night sky landscape', 'city at night', 'moonlight'],
+        nature: ['landscape', 'mountains', 'forest', 'lake', 'coast', 'waterfall', 'valley', 'desert']
+    };
+    // Photos that are mostly about a person: skipped, this is scenery
+    var ONLINE_PEOPLE = /\b(man|men|woman|women|person|people|girl|boy|child|children|kid|kids|couple|selfie|portrait|face|model|bride|groom|family)\b/i;
+    var online = { queue: [], topic: '', query: '', provider: '', loading: false, pausedUntil: 0, emptyPause: false, keyUsed: '',
+        lastError: '', pages: {}, seen: {}, seenCount: 0, shown: 0, lastShown: '', requests: 0 };
+
+    function onlineOn() { return cfg.source.indexOf('online') === 0; }
+
+    // The Pexels key: typed on the TV, or kept in Home Assistant as a Text helper (Settings >
+    // Helpers, entity input_text.haven_pexels_key) so nobody has to type it with the remote. The
+    // one from Home Assistant is read over the widgets' connection and only held in memory.
+    var HA_PEXELS = 'input_text.haven_pexels_key';
+    function haPexelsKey() {
+        var st = ha.states[HA_PEXELS], v = st && String(st.state || '').replace(/\s+/g, '');
+        return v && v !== 'unknown' && v !== 'unavailable' ? v : '';
+    }
+    function pexelsFrom() {
+        if (H.get('pexelsKey', '')) { return 'tv'; }
+        if (haPexelsKey()) { return 'ha'; }
+        return (window.HAVEN_SHELL_CONFIG || {}).pexelsKey ? 'shell' : '';
+    }
+    function pexelsKey() { return H.get('pexelsKey', '') || haPexelsKey() || (window.HAVEN_SHELL_CONFIG || {}).pexelsKey || ''; }
+
+    // Home Assistant's key arrived or changed: the next photo already comes from the right place.
+    function onlineKeyCheck() {
+        if (!onlineOn() || !online.requests || pexelsKey() === online.keyUsed) { return; }
+        onlineReset();
+        nextWall();
+    }
+
+    function onlineReset() {
+        online.queue = [];
+        online.topic = '';
+        online.pausedUntil = 0;
+        online.lastError = '';
+    }
+
+    function seasonOfYear(d) {
+        var m = d.getMonth() + 1;
+        return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
+    }
+
+    function isNightNow() {
+        var sun = ha.states['sun.sun'];
+        if (sun && sun.state) { return sun.state === 'below_horizon'; }
+        var h = new Date().getHours();
+        return h >= 21 || h < 6;
+    }
+
+    // What the photos should show right now: an effect name, a season, night, or nature.
+    function onlineTopic() {
+        if (cfg.source === 'online-nature') { return 'nature'; }
+        if (cfg.source === 'online-curated') { return 'curated'; }
+        var plan = fxPlanNow();
+        if (plan.name && ONLINE_TOPICS[plan.name]) { return plan.name; }
+        if (plan.tint) { return 'golden'; }
+        return isNightNow() ? 'night' : seasonOfYear(new Date());
+    }
+
+    function onlineGet(url, headers, ok, bad) {
+        var x = new XMLHttpRequest(), done = false;
+        function end(fn, arg) { if (!done) { done = true; fn(arg); } }
+        try {
+            x.open('GET', url, true);
+            x.timeout = 10000;
+            for (var h in headers) { if (headers.hasOwnProperty(h)) { x.setRequestHeader(h, headers[h]); } }
+            x.onreadystatechange = function () {
+                if (x.readyState !== 4) { return; }
+                var data = null;
+                if (x.status >= 200 && x.status < 300) {
+                    try { data = JSON.parse(x.responseText); } catch (e) { end(bad, 'unreadable answer'); return; }
+                    end(ok, data);
+                } else { end(bad, x.status ? 'HTTP ' + x.status : 'no connection'); }
+            };
+            x.ontimeout = function () { end(bad, 'timed out'); };
+            x.send();
+        } catch (e) { end(bad, e.message); }
+    }
+
+    // Credits from Wikimedia arrive as HTML: reduced to text with string work only (nothing is
+    // parsed into the page, so no markup in them can ever run)
+    var ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    function stripTags(html) {
+        return String(html || '').replace(/<[^>]*>/g, ' ')
+            .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, function (m, e) {
+                if (e.charAt(0) === '#') {
+                    var n = e.charAt(1).toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+                    return n > 31 && n < 65536 ? String.fromCharCode(n) : ' ';
+                }
+                return ENTITIES[e.toLowerCase()] || m;
+            })
+            .replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    }
+
+    function shorten(t, n) { return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; }
+
+    function onlineRemember(id) {
+        if (online.seenCount > 600) { online.seen = {}; online.seenCount = 0; }   // a long session starts over
+        online.seen[id] = 1;
+        online.seenCount++;
+    }
+
+    function fromPexels(data) {
+        var out = [];
+        each((data && data.photos) || [], function (p) {
+            var id = 'px' + p.id, src = p.src && p.src.original;
+            if (!src || online.seen[id] || ONLINE_PEOPLE.test(p.alt || '')) { return; }
+            if (p.width && p.height && p.width / p.height < 1.3) { return; }
+            var credit = 'Photo: ' + shorten(String(p.photographer || 'unknown'), 40) + ' / Pexels';
+            out.push({ id: id, online: true, credit: credit, caption: credit,
+                src: src + (src.indexOf('?') < 0 ? '?' : '&') + 'auto=compress&cs=tinysrgb&fit=crop&w=1920&h=1080' });
+        });
+        return out;
+    }
+
+    function fromCommons(data) {
+        var out = [], pages = (data && data.query && data.query.pages) || {};
+        for (var k in pages) {
+            if (!pages.hasOwnProperty(k)) { continue; }
+            var pg = pages[k], ii = pg.imageinfo && pg.imageinfo[0], id = 'wc' + k;
+            if (!ii || !ii.thumburl || online.seen[id]) { continue; }
+            var ratio = ii.width / ii.height;
+            if (!(ratio >= 1.3 && ratio <= 2.4) || ii.width < 1920) { continue; }
+            if (ONLINE_PEOPLE.test(pg.title || '')) { continue; }
+            var meta = ii.extmetadata || {};
+            var artist = shorten(stripTags(meta.Artist && meta.Artist.value) || 'unknown', 40);
+            var lic = stripTags(meta.LicenseShortName && meta.LicenseShortName.value);
+            var credit = 'Photo: ' + artist + (lic ? ', ' + lic : '') + ' / Wikimedia Commons';
+            out.push({ id: id, online: true, credit: credit, caption: credit, src: ii.thumburl });
+        }
+        return out;
+    }
+
+    function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function randInt(n) { return 1 + Math.floor(Math.random() * n); }     // 1 .. n
+
+    function shuffle(list) {
+        for (var i = list.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)), t = list[i];
+            list[i] = list[j];
+            list[j] = t;
+        }
+        return list;
+    }
+
+    // One request fills the list for a while (up to 40 photos), so the TV asks rarely. Pexels
+    // answers a search in a fixed order, so Haven starts on a random page (1 to 10 until it knows
+    // how many pages there are, then any of the first 50) and shuffles what comes back: a restart
+    // doesn't replay the same photos. A random page past the end comes back empty but says how many
+    // pages exist, and is asked again once, on a page that does.
+    var PEXELS_PAGES = 50;
+
+    function onlineFetch(done, retry) {
+        var key = pexelsKey(), topic = online.topic, url, headers = {};
+        var query = retry ? retry.query : topic === 'curated' ? '' : pick(ONLINE_TOPICS[topic] || ONLINE_TOPICS.nature);
+        var pageKey = (key ? 'p|' : 'w|') + (query || 'curated'), known = online.pages[pageKey] || 0;
+        var page = retry ? retry.page : known ? randInt(Math.min(known, PEXELS_PAGES)) : randInt(10);
+        online.provider = key ? 'Pexels' : 'Wikimedia Commons';
+        online.keyUsed = key;
+        online.query = query || 'editors\' picks';
+        if (key) {
+            headers.Authorization = key;
+            url = 'https://api.pexels.com/v1/' + (query ? 'search?orientation=landscape&size=large&query=' + encodeURIComponent(query) + '&' : 'curated?') +
+                'per_page=40&page=' + page;
+        } else {
+            url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6' +
+                '&gsrsearch=' + encodeURIComponent((query ? query + ' ' : '') + 'incategory:Featured_pictures_on_Wikimedia_Commons filetype:bitmap') +
+                '&gsrlimit=40&gsrsort=random&prop=imageinfo&iiprop=url%7Csize%7Cextmetadata&iiurlwidth=1920' +
+                '&iiextmetadatafilter=Artist%7CLicenseShortName';
+        }
+        online.loading = true;
+        online.requests++;
+        onlineGet(url, headers, function (data) {
+            online.loading = false;
+            if (topic !== online.topic) { done(); return; }      // the topic moved on while asking
+            if (key && data && data.total_results !== undefined) { online.pages[pageKey] = Math.max(1, Math.ceil(data.total_results / 40)); }
+            if (key && !retry && page > 1 && data && !(data.photos && data.photos.length) && data.total_results > 0) {
+                onlineFetch(done, { query: query, page: randInt(Math.min(online.pages[pageKey], PEXELS_PAGES)) });
+                return;
+            }
+            var list = shuffle(key ? fromPexels(data) : fromCommons(data));
+            online.lastError = list.length ? '' : 'no usable photos for "' + online.query + '"';
+            online.queue = list;
+            online.emptyPause = !list.length;
+            if (!list.length) { online.pausedUntil = Date.now() + 2 * 60000; }
+            done();
+        }, function (why) {
+            online.loading = false;
+            online.lastError = online.provider + ': ' + why;
+            online.emptyPause = false;
+            // a refused key or a used-up hour: wait longer before asking again
+            online.pausedUntil = Date.now() + (/HTTP (401|403|429)/.test(why) ? 30 : 5) * 60000;
+            done();
+        });
+    }
+
+    // The next online photo; while none can be had, the built-in and Home Assistant pictures.
+    function onlineNext(attemptsLeft) {
+        if (attemptsLeft === undefined) { attemptsLeft = 3; }
+        if (attemptsLeft < 0) { offlineNext(); return; }          // several photos in a row would not load
+        var topic = onlineTopic();
+        if (topic !== online.topic) {
+            online.topic = topic;
+            online.queue = [];
+            if (online.emptyPause) { online.pausedUntil = 0; }     // nothing new for the old topic says nothing about this one
+        }
+        if (online.queue.length) {
+            var w = online.queue.shift();
+            onlineRemember(w.id);
+            showWall(w, attemptsLeft);
+            return;
+        }
+        if (online.loading || Date.now() < online.pausedUntil) { offlineNext(); return; }
+        onlineFetch(function () {
+            if (online.queue.length) { onlineNext(attemptsLeft); } else { offlineNext(); }
+        });
+    }
+
+    // Keep what is on screen when it is already one of ours; start one if the screen is still empty.
+    function offlineNext() {
+        if (!online.shown || !wallOnline[wallFront]) { nextLocalWall(5); }
+    }
+
+    function onlineStatus() {
+        if (!onlineOn()) { return 'not in use'; }
+        return online.provider + ' · ' + online.topic + ' ("' + online.query + '") · ' + online.queue.length + ' waiting · ' +
+            online.shown + ' shown, ' + online.requests + ' requests' + (online.lastError ? ' · ' + online.lastError : '');
+    }
+
     function nextWall(attemptsLeft) {
+        if (onlineOn()) { onlineNext(attemptsLeft); return; }
+        nextLocalWall(attemptsLeft);
+    }
+
+    function nextLocalWall(attemptsLeft) {
         var list = playlist();
         if (!list.length) { return; }
         wallPos = (wallPos + 1) % list.length;
@@ -1540,7 +2046,12 @@
         ws: null, connected: false, authFailed: false, status: '', nextId: 1, pending: {}, subId: null,
         retryMs: 2000, retryTimer: null,
         discovered: false, all: [], states: {}, areaName: {}, entityArea: {}, entityDevice: {}, hidden: {},
-        solarEnergy: [], solarPower: [], suggested: []
+        solarEnergy: [], solarPower: [], suggested: [],
+        // For widgets whose entity left Home Assistant: the entity ids in the last get_states, the
+        // entity registry ('on' or 'disabled' per id, null when this user can't read it) and whether
+        // HA has finished starting. Only all three together say an entity is really gone.
+        live: null, registry: null, running: false,
+        energyPrefs: null       // the Energy dashboard's settings (energy/get_prefs), for the Energy page
     };
 
     // Last known values so widgets can show (dimmed) while Home Assistant is unreachable.
@@ -1557,7 +2068,7 @@
             var states = {}, areas = {}, entityArea = {};
             each(selected(), function (eid) {
                 var st = ha.states[eid];
-                if (!st) { return; }
+                if (!st || widgetGone(eid)) { return; }
                 var a = st.attributes || {}, keep = {};
                 each(['friendly_name', 'unit_of_measurement', 'device_class', 'temperature', 'current_temperature', 'hvac_action', 'entity_picture',
                     'brightness', 'supported_color_modes', 'last_triggered'],
@@ -1578,7 +2089,23 @@
     function selected() { return cfg.widgets || []; }
     function selectedOf(kind) {
         var out = [];
-        each(selected(), function (eid) { if (kindOf(eid) === kind) { out.push(eid); } });
+        each(selected(), function (eid) { if (kindOf(eid) === kind && !widgetGone(eid)) { out.push(eid); } });
+        return out;
+    }
+
+    // 'removed' or 'disabled' for a saved widget whose entity Home Assistant no longer has, '' otherwise.
+    // Such widgets are hidden and listed in the picker to remove; nothing is deleted on its own, so a
+    // widget comes back if its entity does. It only counts as gone once HA has finished starting, its
+    // entity registry could be read and the entity is in neither the states nor (enabled) the registry.
+    function widgetGone(eid) {
+        if (!ha.live || !ha.registry || !ha.running || ha.live[eid]) { return ''; }
+        var r = ha.registry[eid];
+        return !r ? 'removed' : r === 'disabled' ? 'disabled' : '';
+    }
+
+    function goneWidgets() {
+        var out = [];
+        each(selected(), function (eid) { if (kindOf(eid) && widgetGone(eid)) { out.push(eid); } });
         return out;
     }
 
@@ -1682,7 +2209,7 @@
     // ---------------------------------------------------- discovery
 
     function haDiscover(done) {
-        var left = 5, devArea = {}, reg = [];
+        var left = 6, devArea = {}, reg = [], regOk = false;
         function step() {
             if (--left > 0) { return; }
             each(reg, function (e) {
@@ -1690,6 +2217,12 @@
                 if (e.device_id) { ha.entityDevice[e.entity_id] = e.device_id; }
                 if (e.hidden_by || e.disabled_by || e.entity_category) { ha.hidden[e.entity_id] = true; }
             });
+            if (regOk) {
+                ha.registry = {};
+                each(reg, function (e) { ha.registry[e.entity_id] = e.disabled_by ? 'disabled' : 'on'; });
+            } else {
+                ha.registry = null;
+            }
             if (!ha.all.length) { if (done) { done(); } return; }   // connection dropped mid-way; retry later
             ha.discovered = true;
             buildSuggestions();
@@ -1705,7 +2238,9 @@
         haSend('get_states', {}, function (ok, result) {
             if (ok && result) {
                 ha.all = result;
-                each(result, function (s) { ha.states[s.entity_id] = { state: s.state, attributes: s.attributes || {} }; });
+                ha.live = {};
+                each(result, function (s) { ha.states[s.entity_id] = { state: s.state, attributes: s.attributes || {} }; ha.live[s.entity_id] = true; });
+                onlineKeyCheck();
             }
             step();
         });
@@ -1718,13 +2253,20 @@
             step();
         });
         haSend('config/entity_registry/list', {}, function (ok, result) {
-            if (ok && result) { reg = result; }
+            if (ok && result) { reg = result; regOk = true; }
+            step();
+        });
+        // RUNNING once every integration has had its go at starting; before that, missing entities may just be late
+        haSend('get_config', {}, function (ok, result) {
+            ha.running = !!(ok && result && (result.state === undefined || result.state === 'RUNNING'));
             step();
         });
         // The Energy dashboard knows exactly which sensors are your solar panels.
         haSend('energy/get_prefs', {}, function (ok, result) {
             ha.solarEnergy = [];
             ha.solarPower = [];
+            ha.energyPrefs = ok && result ? result : (ok ? { energy_sources: [] } : ha.energyPrefs);
+            setTimeout(enPrefsChanged, 0);
             if (ok && result && result.energy_sources) {
                 each(result.energy_sources, function (src) {
                     if (src.type !== 'solar') { return; }
@@ -1794,7 +2336,8 @@
         var ids = selected().slice(0);
         if (cfg.theme === 'auto' && ids.indexOf('sun.sun') < 0) { ids.push('sun.sun'); }
         // the Weather page and the effects follow the weather entity and the sun; effects also read calendars
-        each([weatherEid(), 'sun.sun'].concat(cfg.season !== 'off' ? calendarEids() : []), function (e) { if (e && ids.indexOf(e) < 0) { ids.push(e); } });
+        each([weatherEid(), 'sun.sun'].concat(cfg.season !== 'off' ? calendarEids() : []).concat(screenOn(P_EN) ? enSocEids() : []), function (e) { if (e && ids.indexOf(e) < 0) { ids.push(e); } });
+        if (onlineOn() && ha.states[HA_PEXELS]) { ids.push(HA_PEXELS); }      // a key changed in Home Assistant applies at once
         wxSubscribe();
         if (ha.subId) {
             haSend('unsubscribe_events', { subscription: ha.subId });
@@ -1826,11 +2369,13 @@
                 if (diff['-'] && diff['-'].a) { each(diff['-'].a, function (name) { delete cur.attributes[name]; }); }
             }
         }
-        if (ev.r) { each(ev.r, function (gone) { delete ha.states[gone]; }); }
+        if (ev.r) { each(ev.r, function (gone) { delete ha.states[gone]; if (ha.live) { delete ha.live[gone]; } }); }
         renderWidgets();
         if (ev.a && selectedOf('camera').length) { refreshCamStills(); }
         if (cfg.season !== 'off') { updateFx(); }
         if (cfg.theme === 'auto') { applyTheme(); }
+        if (en.data && page === P_EN) { renderEnergy(); }     // the battery's charge
+        onlineKeyCheck();
         saveCacheSoon();
     }
 
@@ -1931,15 +2476,15 @@
 
     // A page's number is its identity (and its place in #pages); ORDER is what's shown, left to right
     // (Settings > Screens). Home is always there and always first.
-    var PAGE_NAMES = ['Home', 'Controls', 'Weather', 'Cameras', 'Library', 'Music'];
-    var PAGE_KEYS = ['home', 'controls', 'weather', 'cameras', 'library', 'music'];
+    var PAGE_NAMES = ['Home', 'Controls', 'Weather', 'Cameras', 'Library', 'Music', 'Energy'];
+    var PAGE_KEYS = ['home', 'controls', 'weather', 'cameras', 'library', 'music', 'energy'];
     var P_HOME = 0, P_CTL = 1, P_WX = 2, P_CAM = 3;
     var ORDER = [0, 1, 2, 3];
     var tabFocus = null;      // the toolbar at the top has the focus: 0 = the gear, 1.. = ORDER[n - 1]
     var tabsSig = '';
     var page = 0;
-    var sel = ['dock', null, null, null, null, null];   // focus per page: 'dock', 'edge:l', 'edge:r', 'eid:<id>', 'cam:<id>', 'day:<n>', 'lib', 'mus'
-    var selBeforeEdge = [null, null, null, null, null, null];
+    var sel = ['dock', null, null, null, null, null, null];   // focus per page: 'dock', 'edge:l', 'edge:r', 'eid:<id>', 'cam:<id>', 'day:<n>', 'lib', 'mus'
+    var selBeforeEdge = [null, null, null, null, null, null, null];
     var pageTimer = null;
 
     function pos(p) { return ORDER.indexOf(p); }
@@ -1959,7 +2504,9 @@
     function screenOn(p) { return (cfg.screensOff || []).indexOf(PAGE_KEYS[p]) < 0; }
 
     // A screen that's ticked and can show now (Library needs a Jellyfin sign-in).
-    function screenShows(p, off) { return (off || cfg.screensOff || []).indexOf(PAGE_KEYS[p]) < 0 && (p !== P_LIB || jfSignedIn()); }
+    function screenShows(p, off) {
+        return (off || cfg.screensOff || []).indexOf(PAGE_KEYS[p]) < 0 && (p !== P_LIB || jfSignedIn()) && (p !== P_EN || en.known);
+    }
 
     function computeOrder() {
         var o = [];
@@ -2015,6 +2562,8 @@
         updateFx();
         if (p === P_LIB) { libLoad(false); }
         if (p === P_MUS) { musLoad(false); }
+        if (p === P_EN) { enLoad(false); }
+        enAnimate();
     }
 
     // Toolbar (gear and tabs), dots, edge arrows and the darker veil behind the other pages.
@@ -2756,8 +3305,16 @@
     var P_LIB = 4;
     var LIB_COLS = 7, LIB_CELL_W = 222, LIB_CELL_H = 388, LIB_WIDE_W = 422, LIB_PAGE = 60;
     var LIB_AREA_H = 870, LIB_STRIP_W = 1770;
+    // The episode strip on a series page: card width, card + gap, and the visible window.
+    // Its cards are wider than the library's posters, so it gets its own numbers.
+    var LIB_EP_CARD_W = 300, LIB_EP_STEP = 322, LIB_EP_VIEW_W = 1740;
+    // A row is its heading plus a card (art + title + subtitle): 42 + 287 wide, 42 + 362 poster.
+    // The extra room over that keeps the subtitle clear of the row's overflow edge, which a
+    // television's own fonts need - on some sets the two text lines are taller than in a browser.
+    var LIB_ROW_H = 351, LIB_ROW_RA_H = 426;
     var LIB_SORTS = [['name', 'A to Z'], ['added', 'Recently added'], ['year', 'Year'], ['unwatched', 'Unwatched']];
-    var lib = { loadedAt: 0, loading: false, error: '', cw: [], ra: [], all: [], total: -1, sort: 'name', pages: {},
+    var LIB_TYPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']];   // the filter chips at the top
+    var lib = { loadedAt: 0, loading: false, error: '', cw: [], ra: [], all: [], total: -1, sort: 'name', type: 'all', pages: {},
                 row: 0, col: 0, scrollY: 0, stripX: { cw: 0, ra: 0 }, wantX: 0, layout: null, gen: 0, detail: null };
 
     // Called when the Jellyfin session or Settings > Screens changes: the pages are laid out again,
@@ -2778,8 +3335,33 @@
 
     // ---------------------------------------------------- data
 
+    // The filter chips decide which item types both the rows and the grid ask for.
+    function libTypeItems() { return lib.type === 'movie' ? 'Movie' : lib.type === 'series' ? 'Series' : 'Movie,Series'; }
+    function libTypeResume() { return lib.type === 'movie' ? 'Movie' : lib.type === 'series' ? 'Episode' : 'Movie,Episode'; }
+    function libHeading() { return lib.type === 'movie' ? 'All movies' : lib.type === 'series' ? 'All series' : 'All titles'; }
+    function libCountNoun(n) {
+        if (lib.type === 'movie') { return n === 1 ? ' movie' : ' movies'; }
+        if (lib.type === 'series') { return ' series'; }
+        return n === 1 ? ' title' : ' titles';
+    }
+    function libTypeIndex() {
+        for (var i = 0; i < LIB_TYPES.length; i++) { if (LIB_TYPES[i][0] === lib.type) { return i; } }
+        return 0;
+    }
+
+    // A filter change throws the loaded pages away and asks again.
+    function libSetType(type) {
+        if (type === lib.type) { return; }
+        lib.type = type;
+        lib.all = []; lib.pages = {}; lib.total = -1; lib.cw = []; lib.ra = [];
+        lib.row = 0; lib.col = libTypeIndex(); lib.scrollY = 0;
+        libRender();                              // the chips answer straight away, the grid fills next
+        libLoad(true);
+        libApplyFocus();
+    }
+
     function libSortQuery() {
-        var q = { includeItemTypes: 'Movie', recursive: true };
+        var q = { includeItemTypes: libTypeItems(), recursive: true };
         if (lib.sort === 'added') { q.sortBy = 'DateCreated,SortName'; q.sortOrder = 'Descending'; }
         else if (lib.sort === 'year') { q.sortBy = 'ProductionYear,SortName'; q.sortOrder = 'Descending'; }
         else { q.sortBy = 'SortName'; q.sortOrder = 'Ascending'; }
@@ -2788,12 +3370,13 @@
     }
 
     function libLoad(force) {
-        if (!jfSignedIn() || lib.loading) { return; }
+        if (!jfSignedIn()) { return; }
+        if (!force && lib.loading) { return; }
         if (!force && lib.loadedAt && Date.now() - lib.loadedAt < 120000) { return; }
         lib.loading = true;
         var gen = ++lib.gen;
         if (!lib.loadedAt) { libRender(); }
-        Promise.all([jfResume(12, 'Movie'), jfLatest('Movie', 16), libFetchPage(0, gen)]).then(function (r) {
+        Promise.all([jfResume(12, libTypeResume()), jfLatest(libTypeItems(), 16), libFetchPage(0, gen)]).then(function (r) {
             if (gen !== lib.gen) { return; }
             lib.loading = false;
             lib.error = '';
@@ -2859,7 +3442,7 @@
     // ---------------------------------------------------- layout and rendering
 
     function libRows() {
-        var rows = [];
+        var rows = [{ k: 'type', n: LIB_TYPES.length }];
         if (lib.cw.length) { rows.push({ k: 'cw', n: lib.cw.length }); }
         if (lib.ra.length) { rows.push({ k: 'ra', n: lib.ra.length }); }
         rows.push({ k: 'chips', n: LIB_SORTS.length });
@@ -2870,8 +3453,9 @@
 
     function libComputeLayout() {
         var y = 0, L = { cw: -1, ra: -1 };
-        if (lib.cw.length) { L.cw = y; y += 327 + 30; }
-        if (lib.ra.length) { L.ra = y; y += 402 + 30; }
+        L.type = y; y += 96;                        // All / Movies / Series at the top of the page
+        if (lib.cw.length) { L.cw = y; y += LIB_ROW_H + 30; }
+        if (lib.ra.length) { L.ra = y; y += LIB_ROW_RA_H + 30; }
         L.all = y;
         L.chips = y + 50;
         L.grid = y + 128;
@@ -2885,14 +3469,31 @@
         if (kind === 'cw') {
             img = jfImage(it, { type: it.ImageTags && it.ImageTags.Thumb ? 'Thumb' : 'Backdrop', width: 400, height: 225 }) ||
                 jfImage(it, { width: 400, height: 225 });
-            text = '<div class="nm">' + esc(it.Name || '') + '</div><div class="sub">' + esc(libLeft(it)) + '</div>';
+            // an episode shows the series it belongs to, so the row reads like a watch list
+            text = '<div class="nm">' + esc(libCardTitle(it)) + '</div><div class="sub">' + esc(libLeft(it)) + '</div>';
             return '<div class="lcard wide" data-i="' + i + '"><div class="art" style="' + (img ? 'background-image:url(' + img + ')' : '') + '">' +
                 '<div class="pbar"><b style="width:' + libPct(it) + '%"></b></div></div>' + text + '</div>';
         }
         img = jfImage(it, { width: 200, height: 300 });
         return '<div class="lcard" data-i="' + i + '"><div class="art" style="' + (img ? 'background-image:url(' + img + ')' : '') + '">' +
             (it.UserData && it.UserData.Played ? '<span class="tick">&#10003;</span>' : '') + (img ? '' : '<span class="noart">' + esc(it.Name || '') + '</span>') +
-            '</div><div class="nm">' + esc(it.Name || '') + '</div><div class="sub">' + esc(it.ProductionYear || '') + '</div></div>';
+            '</div><div class="nm">' + esc(it.Name || '') + '</div><div class="sub">' + esc(libCardSub(it)) + '</div></div>';
+    }
+
+    // "The Apothecary Diaries · S1 E4" for an episode, the plain name for anything else.
+    function libCardTitle(it) {
+        if (!it || !it.SeriesName) { return (it && it.Name) || ''; }
+        var l = libSeriesLabel(it);
+        return it.SeriesName + (l ? ' · ' + l : '');
+    }
+
+    function libCardSub(it) {
+        if (!it) { return ''; }
+        if (it.Type === 'Series') {
+            if (lib.type === 'series') { return it.ProductionYear || ''; }
+            return it.ProductionYear ? it.ProductionYear + ' · Series' : 'Series';
+        }
+        return it.ProductionYear || '';
     }
 
     function libRender() {
@@ -2904,17 +3505,20 @@
             return;
         }
         var L = libComputeLayout(), html = '<div id="libTrack">';
+        html += '<div class="lall" id="libType" style="top:' + L.type + 'px"><div class="lchips">';
+        each(LIB_TYPES, function (t, i) { html += '<span class="lchip' + (t[0] === lib.type ? ' on' : '') + '" data-i="' + i + '">' + t[1] + '</span>'; });
+        html += '</div></div>';
         if (L.cw >= 0) {
-            html += '<div class="lrow" id="libCW" style="top:' + L.cw + 'px"><h3>Continue watching</h3><div class="lstrip">';
+            html += '<div class="lrow" id="libCW" style="top:' + L.cw + 'px;height:' + LIB_ROW_H + 'px"><h3>Continue watching</h3><div class="lstrip">';
             each(lib.cw, function (it, i) { html += libCard(it, 'cw', i); });
             html += '</div></div>';
         }
         if (L.ra >= 0) {
-            html += '<div class="lrow" id="libRA" style="top:' + L.ra + 'px"><h3>Recently added</h3><div class="lstrip">';
+            html += '<div class="lrow" id="libRA" style="top:' + L.ra + 'px;height:' + LIB_ROW_RA_H + 'px"><h3>Recently added</h3><div class="lstrip">';
             each(lib.ra, function (it, i) { html += libCard(it, 'ra', i); });
             html += '</div></div>';
         }
-        html += '<div class="lall" style="top:' + L.all + 'px"><h3>All movies<span id="libCount"></span></h3><div class="lchips">';
+        html += '<div class="lall" id="libAll" style="top:' + L.all + 'px"><h3>' + libHeading() + '<span id="libCount"></span></h3><div class="lchips">';
         each(LIB_SORTS, function (s, i) { html += '<span class="lchip' + (s[0] === lib.sort ? ' on' : '') + '" data-i="' + i + '">' + s[1] + '</span>'; });
         html += '</div></div><div id="libGrid" style="top:' + L.grid + 'px"></div></div>';
         if (lib.error) { html += '<div class="empty">' + esc(lib.error) + '</div>'; }
@@ -2930,11 +3534,11 @@
         if (!grid || !L) { return; }
         var count = $('libCount');
         if (count) {
-            count.textContent = lib.total < 0 ? '' : lib.total + (lib.total === 1 ? ' movie' : ' movies') +
+            count.textContent = lib.total < 0 ? '' : lib.total + libCountNoun(lib.total) +
                 (lib.sort === 'name' ? ', A to Z' : lib.sort === 'unwatched' ? ' not watched yet' : '');
         }
         if (lib.total === 0) {
-            grid.innerHTML = '<div class="lnone">' + (lib.sort === 'unwatched' ? 'You\'ve watched everything. Nice.' : 'No movies in your Jellyfin library yet.') + '</div>';
+            grid.innerHTML = '<div class="lnone">' + (lib.sort === 'unwatched' ? 'You\'ve watched everything. Nice.' : 'No films or series in your Jellyfin library yet.') + '</div>';
             return;
         }
         var first = Math.max(0, Math.floor((lib.scrollY - L.grid) / LIB_CELL_H) - 1);
@@ -2962,7 +3566,8 @@
         if (!R) { return null; }
         if (R.k === 'cw') { return document.querySelectorAll('#libCW .lcard')[col] || null; }
         if (R.k === 'ra') { return document.querySelectorAll('#libRA .lcard')[col] || null; }
-        if (R.k === 'chips') { return document.querySelectorAll('.lchip')[col] || null; }
+        if (R.k === 'type') { return document.querySelectorAll('#libType .lchip')[col] || null; }
+        if (R.k === 'chips') { return document.querySelectorAll('#libAll .lchip')[col] || null; }
         return document.querySelector('#libGrid .lcard[data-i="' + (R.r * LIB_COLS + col) + '"]');
     }
 
@@ -2992,8 +3597,9 @@
         var L = lib.layout, R = libRows()[lib.row];
         if (!L || !R) { return; }
         var top, bottom;
-        if (R.k === 'cw') { top = L.cw; bottom = L.cw + 327; }
-        else if (R.k === 'ra') { top = L.ra; bottom = L.ra + 402; }
+        if (R.k === 'type') { top = L.type; bottom = L.type + 96; }
+        else if (R.k === 'cw') { top = L.cw; bottom = L.cw + LIB_ROW_H; }
+        else if (R.k === 'ra') { top = L.ra; bottom = L.ra + LIB_ROW_RA_H; }
         else if (R.k === 'chips') { top = L.all; bottom = L.grid + LIB_CELL_H; }
         else { top = R.r === 0 ? L.all : L.grid + R.r * LIB_CELL_H - 20; bottom = L.grid + (R.r + 1) * LIB_CELL_H; }
         // a row that isn't fully visible is brought in with its top at the top: no half rows above it
@@ -3046,7 +3652,7 @@
         if (!R) { return 0; }
         if (R.k === 'cw') { return col * LIB_WIDE_W - lib.stripX.cw + 200; }
         if (R.k === 'ra') { return col * LIB_CELL_W - lib.stripX.ra + 100; }
-        if (R.k === 'chips') { var el = libEl(row, col); return el ? el.offsetLeft + el.offsetWidth / 2 : 0; }
+        if (R.k === 'chips' || R.k === 'type') { var el = libEl(row, col); return el ? el.offsetLeft + el.offsetWidth / 2 : 0; }
         return col * LIB_CELL_W + 100;
     }
 
@@ -3063,6 +3669,8 @@
         lib.col = best;
         if (rows[to].k === 'chips') {            // entering the chips: land on the current sort
             for (c = 0; c < LIB_SORTS.length; c++) { if (LIB_SORTS[c][0] === lib.sort) { lib.col = c; } }
+        } else if (rows[to].k === 'type') {      // and on the filter in use
+            lib.col = libTypeIndex();
         }
         libScroll();
         libApplyFocus();
@@ -3127,7 +3735,8 @@
         else if (k === KEY.CH_UP || k === KEY.PAGE_UP) { libJump(1); }
         else if (k === KEY.CH_DOWN || k === KEY.PAGE_DOWN) { libJump(-1); }
         else if (k === KEY.ENTER) {
-            if (R && R.k === 'chips') { libSetSort(LIB_SORTS[lib.col][0]); }
+            if (R && R.k === 'type') { libSetType(LIB_TYPES[lib.col][0]); }
+            else if (R && R.k === 'chips') { libSetSort(LIB_SORTS[lib.col][0]); }
             else { var it = libItemAt(lib.row, lib.col); if (it) { libOpenDetail(it); } }
         } else if (isBack(k)) { showPage(startPage()); }
         else { return false; }
@@ -3176,11 +3785,105 @@
         return { audio: a, sub: s };
     }
 
-    // keep: { audio, sub, full } when coming back from the player
+    // "S2 E5"; specials (season 0) show just "E3".
+    function libSeriesLabel(it) {
+        if (!it) { return ''; }
+        var s = it.ParentIndexNumber, e = it.IndexNumber, out = '';
+        if (s !== undefined && s !== null && s > 0) { out += 'S' + s; }
+        if (e !== undefined && e !== null) { out += (out ? ' ' : '') + 'E' + e; }
+        return out;
+    }
+
+    // The episode "Play" lands on: what you were watching, else the next one you haven't seen.
+    function libNextEpisode(d) {
+        if (d.series && d.series.next) { return d.series.next; }
+        var eps = (d.series && d.series.eps) || [], i, u;
+        for (i = 0; i < eps.length; i++) {
+            u = eps[i].UserData || {};
+            if (u.PlaybackPositionTicks > 0 && !u.Played) { return eps[i]; }
+        }
+        for (i = 0; i < eps.length; i++) { if (!(eps[i].UserData || {}).Played) { return eps[i]; } }
+        return eps[0] || null;
+    }
+
+    // 10 minutes or less left of an episode that was actually started.
+    function libAlmostDone(ep) {
+        var u = (ep && ep.UserData) || {};
+        return u.PlaybackPositionTicks > 0 && ep.RunTimeTicks > 0 &&
+            ep.RunTimeTicks - u.PlaybackPositionTicks <= 10 * 60 * JF_TICKS;
+    }
+
+    // Plays one episode straight away; the player negotiates the tracks like it does for a film.
+    function libPlayEpisode(ep) {
+        jfItem(ep.Id).then(function (full) {
+            if (!libStreams(full).video) { toast('This episode has no video this TV can play', 6000); return; }
+            var t = libDefaultTracks(libStreams(full)), u = full.UserData || {};
+            vpOpen(full, { start: (u.PlaybackPositionTicks || 0) / JF_TICKS, audio: t.audio, sub: t.sub });
+        }, function () { toast('Jellyfin did not answer for this episode', 6000); });
+    }
+
+    // A series opens on its episode list: a chip per season, a card per episode.
+    function libOpenSeries(d, keep) {
+        var want = keep && keep.si !== undefined ? keep.si : -1;
+        d.series = { seasons: [], si: Math.max(0, want), eps: [], cache: {}, loading: true, error: '', next: null };
+        libRenderDetail();
+        jfItem(d.item.Id).then(function (full) {
+            if (lib.detail !== d) { return; }
+            d.full = full;
+            libRenderDetail();
+        }, function () { /* the card already carries enough to draw the page */ });
+        var next = jfNextUp(d.item.Id).then(function (r) { return (r && r.Items && r.Items[0]) || null; },
+                                            function () { return null; });    // no Next up: the season rule below decides
+        Promise.all([jfSeasons(d.item.Id), next]).then(function (res) {
+            if (lib.detail !== d) { return; }
+            var seasons = (res[0] && res[0].Items) || [], nx = res[1], i, pick = -1;
+            d.series.seasons = seasons;
+            d.series.next = nx;
+            if (want >= 0) { pick = Math.min(want, seasons.length - 1); }
+            for (i = 0; pick < 0 && nx && i < seasons.length; i++) {
+                if (seasons[i].Id === nx.SeasonId || (nx.SeasonId === undefined && seasons[i].IndexNumber === nx.ParentIndexNumber)) { pick = i; }
+            }
+            for (i = 0; pick < 0 && i < seasons.length; i++) { if (seasons[i].IndexNumber !== 0) { pick = i; } }
+            d.series.si = Math.max(0, pick);
+            libSeriesEps(d);
+        }, function (e) {
+            if (lib.detail !== d) { return; }
+            d.series.loading = false;
+            d.series.error = 'Could not load the episodes (' + e.message + ')';
+            libRenderDetail();
+        });
+    }
+
+    // One season's episodes, fetched once and kept while the details view is open.
+    function libSeriesEps(d) {
+        var s = d.series, season = s.seasons[s.si];
+        s.error = '';
+        if (!season) { s.loading = false; s.eps = []; libRenderDetail(); return; }
+        if (s.cache[season.Id]) { s.loading = false; s.eps = s.cache[season.Id]; libRenderDetail(); return; }
+        s.loading = true;
+        s.eps = [];
+        libRenderDetail();
+        jfEpisodes(d.item.Id, season.Id).then(function (r) {
+            if (lib.detail !== d || s.seasons[s.si] !== season) { return; }
+            s.cache[season.Id] = (r && r.Items) || [];
+            s.loading = false;
+            s.eps = s.cache[season.Id];
+            libRenderDetail();
+        }, function (e) {
+            if (lib.detail !== d || s.seasons[s.si] !== season) { return; }
+            s.loading = false;
+            s.error = 'Jellyfin did not answer (' + e.message + ')';
+            libRenderDetail();
+        });
+    }
+
+    // keep: { audio, sub, full, si } when coming back from the player
     function libOpenDetail(base, keep) {
-        var d = { item: base, full: (keep && keep.full) || null, similar: [], row: 0, col: 0, audio: 0, sub: -1, play: null, checks: 0 };
+        var d = { item: base, full: (keep && keep.full) || null, similar: [], row: 0, col: 0, audio: 0, sub: -1, play: null, checks: 0,
+                  series: null };
         if (keep && d.full) { d.audio = keep.audio; d.sub = keep.sub; }
         lib.detail = d;                          // every callback below checks it's still this details view
+        if (base.Type === 'Series') { libOpenSeries(d, keep); libApplyFocus(); return; }
         libRenderDetail();
         jfItem(base.Id).then(function (full) {
             if (lib.detail !== d) { return; }
@@ -3195,6 +3898,14 @@
             d.similar = (r && r.Items) || [];
             libRenderDetail();
         }, function () { /* the row just stays empty */ });
+        // An episode opened on its own (from Continue Watching) still knows what follows it.
+        if (base.Type === 'Episode' && base.SeriesId) {
+            jfEpisodeAfter(base.SeriesId, base.Id).then(function (r) {
+                if (lib.detail !== d) { return; }
+                d.next = (r && r.Items && r.Items[1]) || null;
+                libRenderDetail();
+            }, function () { /* the button just stays off */ });
+        }
         libApplyFocus();
     }
 
@@ -3214,7 +3925,22 @@
 
     function libDetailButtons(d) {
         var it = d.full || d.item, u = it.UserData || {}, b = [];
+        if (d.series) {                          // a series plays an episode, so it offers the next one
+            var next = libNextEpisode(d);
+            if (next) {
+                var nu = next.UserData || {};
+                b.push({ k: 'next', html: '<span class="ic">&#9654;</span>' + (nu.PlaybackPositionTicks > 0 ? 'Resume' : 'Play') +
+                    '<small>' + esc((libSeriesLabel(next) || '') + ' ' + (next.Name || '')) + '</small>' });
+            } else if (d.series.loading) {      // a stand-in, so the focus starts here and stays when Play arrives
+                b.push({ k: 'wait', html: '<span class="ic">&#9654;</span>Play<small>Loading...</small>' });
+            }
+            return b;
+        }
         if (u.PlaybackPositionTicks > 0) { b.push({ k: 'resume', html: '<span class="ic">&#9654;</span>Resume<small>from ' + libClock(u.PlaybackPositionTicks) + '</small>' }); }
+        // An episode that is nearly over offers the one after it, as a series page does.
+        if (it.Type === 'Episode' && d.next && libAlmostDone(it)) {
+            b.push({ k: 'after', html: '<span class="ic">&#9654;</span>Play next<small>' + esc((libSeriesLabel(d.next) || '') + ' ' + (d.next.Name || '')) + '</small>' });
+        }
         b.push({ k: 'play', html: u.PlaybackPositionTicks > 0 ? '<span class="ic">&#8634;</span>Play from start' : '<span class="ic">&#9654;</span>Play' });
         if (d.full) {
             var st = libStreams(d.full);
@@ -3222,6 +3948,32 @@
             b.push({ k: 'subs', html: 'Subtitles<small>' + esc(d.sub < 0 ? 'Off' : libSubLabel(st.subs[d.sub])) + '</small>' });
         }
         return b;
+    }
+
+    // The rows of the details view, top to bottom: buttons, seasons (if more than one), episodes, similar titles.
+    function libDetailRows(d) {
+        var rows = [{ k: 'btn', n: libDetailButtons(d).length }];
+        if (d.series) {
+            if (d.series.seasons.length > 1) { rows.push({ k: 'season', n: d.series.seasons.length }); }
+            rows.push({ k: 'ep', n: d.series.eps.length });
+        }
+        if (!d.series && d.similar.length) { rows.push({ k: 'sim', n: d.similar.length }); }
+        return rows;
+    }
+
+    function libDetailRow(d, kind) {
+        var rows = libDetailRows(d), i;
+        for (i = 0; i < rows.length; i++) { if (rows[i].k === kind) { return i; } }
+        return -1;
+    }
+
+    // Keeps the highlighted row and column on something that exists (a row can be empty while it loads).
+    function libDetailClamp(d) {
+        var rows = libDetailRows(d), guard = 0;
+        if (d.row >= rows.length) { d.row = rows.length - 1; }
+        if (d.row < 0) { d.row = 0; }
+        while (rows[d.row] && rows[d.row].n === 0 && guard++ < rows.length) { d.row = (d.row + 1) % rows.length; }
+        d.col = Math.min(d.col, Math.max(0, (rows[d.row] || { n: 1 }).n - 1));
     }
 
     function libClock(ticks) {
@@ -3233,14 +3985,16 @@
         var box = $('libDetail'), d = lib.detail;
         if (!box) { return; }
         if (!d) { box.className = ''; box.innerHTML = ''; return; }
+        libDetailClamp(d);
+        var rowOf = { btn: libDetailRow(d, 'btn'), season: libDetailRow(d, 'season'), ep: libDetailRow(d, 'ep'), sim: libDetailRow(d, 'sim') };
         var it = d.full || d.item, u = it.UserData || {}, st = d.full ? libStreams(d.full) : { video: null, audio: [], subs: [] };
         var back = jfImage(it, { type: 'Backdrop', width: 1920, height: 1080, quality: 80 }) || jfImage(it, { width: 1920, quality: 80 });
         var meta = [], badges = [], v = st.video;
         if (it.ProductionYear) { meta.push(esc(it.ProductionYear)); }
-        if (it.RunTimeTicks) { meta.push(libRuntime(it.RunTimeTicks)); }
+        if (it.RunTimeTicks && !d.series) { meta.push(libRuntime(it.RunTimeTicks)); }
         if (it.OfficialRating) { meta.push('<span class="rate">' + esc(it.OfficialRating) + '</span>'); }
         if (it.CommunityRating) { meta.push('<span class="rstar">&#9733; ' + (Math.round(it.CommunityRating * 10) / 10) + '</span>'); }
-        if (it.RunTimeTicks) { meta.push('Ends at ' + hhmm(new Date(Date.now() + ((it.RunTimeTicks || 0) - (u.PlaybackPositionTicks || 0)) / JF_TICKS * 1000))); }
+        if (it.RunTimeTicks && !d.series) { meta.push('Ends at ' + hhmm(new Date(Date.now() + ((it.RunTimeTicks || 0) - (u.PlaybackPositionTicks || 0)) / JF_TICKS * 1000))); }
         if (v) {
             badges.push(v.Width >= 3800 ? '4K' : v.Height >= 1000 || v.Width >= 1900 ? '1080p' : v.Height >= 700 ? '720p' : (v.Height || '?') + 'p');
             badges.push(libCodec(v.Codec));
@@ -3258,19 +4012,50 @@
             '<div class="ov">' + esc(it.Overview || '') + '</div><div class="badges">';
         each(badges, function (b) { html += '<span class="badge">' + b + '</span>'; });
         if (d.play) { html += '<span class="badge ' + (d.play.ok ? 'ok' : 'warn') + '">' + esc(d.play.label) + '</span>'; }
-        else if (d.full) { html += '<span class="badge">Checking...</span>'; }
+        else if (d.full && !d.series) { html += '<span class="badge">Checking...</span>'; }
         html += '</div>';
         if (d.play && !d.play.ok && d.play.msg) { html += '<div class="dwarn">' + esc(d.play.msg) + '</div>'; }
         html += '<div class="btns">';
-        each(libDetailButtons(d), function (b, i) { html += '<div class="btn' + (d.row === 0 && d.col === i ? ' focused' : '') + '">' + b.html + '</div>'; });
+        each(libDetailButtons(d), function (b, i) { html += '<div class="btn' + (d.row === rowOf.btn && d.col === i ? ' focused' : '') + '">' + b.html + '</div>'; });
         html += '</div>';
+        if (d.series) {
+            var se = d.series, i2, e2, u2, img2;
+            if (se.seasons.length > 1) {
+                html += '<div class="lchips" style="margin-top:24px">';
+                for (i2 = 0; i2 < se.seasons.length; i2++) {
+                    html += '<span class="lchip' + (i2 === se.si ? ' on' : '') + (d.row === rowOf.season && d.col === i2 ? ' focused' : '') + '">' +
+                        esc(se.seasons[i2].Name || ('Season ' + (se.seasons[i2].IndexNumber === undefined ? i2 + 1 : se.seasons[i2].IndexNumber))) + '</span>';
+                }
+                html += '</div>';
+            }
+            html += '<div class="lrow" style="position:static;left:0;width:' + LIB_EP_VIEW_W + 'px;height:auto;padding-left:0;margin-top:24px;overflow:visible">' +
+                '<h3>' + esc(se.loading ? 'Loading episodes...' : se.error ? se.error :
+                    (se.eps.length ? se.eps.length + (se.eps.length === 1 ? ' episode' : ' episodes') : 'No episodes here yet')) + '</h3>' +
+                // The window that clips and the track that scrolls are two elements: moving the
+                // window itself carried the whole row off screen along with the cards.
+                '<div class="epclip" style="width:' + (LIB_EP_VIEW_W + 24) + 'px;overflow:hidden;padding:12px;margin:-12px 0 0 -12px;box-sizing:border-box">' +
+                '<div class="lstrip" style="width:' + (se.eps.length ? se.eps.length * LIB_EP_STEP - (LIB_EP_STEP - LIB_EP_CARD_W) : 0) + 'px">';
+            for (i2 = 0; i2 < se.eps.length; i2++) {
+                e2 = se.eps[i2];
+                u2 = e2.UserData || {};
+                img2 = jfImage(e2, { type: 'Primary', width: 300, height: 169 }) || jfImage(e2, { type: 'Thumb', width: 300, height: 169 });
+                html += '<div class="lcard' + (d.row === rowOf.ep && d.col === i2 ? ' focused' : '') + '" style="width:300px">' +
+                    '<div class="art" style="width:300px;height:169px;border-radius:14px;overflow:hidden;' + (img2 ? 'background-image:url(' + img2 + ')' : '') + '">' +
+                    (u2.Played ? '<span class="tick">&#10003;</span>' : '') +
+                    (u2.PlaybackPositionTicks > 0 ? '<div class="pbar"><b style="width:' + libPct(e2) + '%"></b></div>' : '') +
+                    (img2 ? '' : '<span class="noart">' + esc(libSeriesLabel(e2)) + '</span>') + '</div>' +
+                    '<div class="nm">' + esc((libSeriesLabel(e2) ? libSeriesLabel(e2) + ' · ' : '') + (e2.Name || '')) + '</div>' +
+                    '<div class="sub">' + esc(libRuntime(e2.RunTimeTicks)) + '</div></div>';
+            }
+            html += '</div></div></div>';
+        }
         if (u.PlaybackPositionTicks > 0) { html += '<div class="resbar"><b style="width:' + libPct(it) + '%"></b></div>'; }
         html += '</div>';
-        if (d.similar.length) {
+        if (!d.series && d.similar.length) {
             html += '<div class="dsim"><h3>More like this</h3><div class="lstrip">';
             each(d.similar, function (s, i) {
                 var img = jfImage(s, { width: 150, height: 225 });
-                html += '<div class="lcard small' + (d.row === 1 && d.col === i ? ' focused' : '') + '"><div class="art" style="' + (img ? 'background-image:url(' + img + ')' : '') + '"></div></div>';
+                html += '<div class="lcard small' + (d.row === rowOf.sim && d.col === i ? ' focused' : '') + '"><div class="art" style="' + (img ? 'background-image:url(' + img + ')' : '') + '"></div></div>';
             });
             html += '</div></div>';
         }
@@ -3278,7 +4063,15 @@
         box.innerHTML = html;
         box.className = 'open';
         var strip = box.querySelector('.dsim .lstrip');
-        if (strip && d.row === 1) { strip.style.transform = 'translate3d(' + (-Math.max(0, d.col - 8) * 172) + 'px,0,0)'; }
+        if (strip && d.row === rowOf.sim) { strip.style.transform = 'translate3d(' + (-Math.max(0, d.col - 8) * 172) + 'px,0,0)'; }
+        var eps = box.querySelector('.epclip .lstrip');
+        if (eps && d.series) {
+            // Scroll the track inside the fixed window and stop at the end of the row. The 26px
+            // keeps a focused card's ring clear of the clip edge when the last one is selected.
+            var total = d.series.eps.length * LIB_EP_STEP - (LIB_EP_STEP - LIB_EP_CARD_W);
+            var x = d.row === rowOf.ep ? Math.min(Math.max(0, d.col - 1) * LIB_EP_STEP, Math.max(0, total - LIB_EP_VIEW_W + 26)) : 0;
+            eps.style.transform = 'translate3d(' + (-x) + 'px,0,0)';
+        }
     }
 
     function libCloseDetail() {
@@ -3288,17 +4081,21 @@
     }
 
     function onDetailKey(k) {
-        var d = lib.detail, buttons = libDetailButtons(d), n = d.row === 0 ? buttons.length : d.similar.length;
+        var d = lib.detail, rows = libDetailRows(d), R = rows[d.row] || rows[0];
         if (k === KEY.LEFT) { if (d.col > 0) { d.col--; } }
-        else if (k === KEY.RIGHT) { if (d.col < n - 1) { d.col++; } }
-        else if (k === KEY.DOWN) { if (d.row === 0 && d.similar.length) { d.row = 1; d.col = 0; } }
-        else if (k === KEY.UP) { if (d.row === 1) { d.row = 0; d.col = 0; } }
+        else if (k === KEY.RIGHT) { if (d.col < R.n - 1) { d.col++; } }
+        else if (k === KEY.DOWN) { if (d.row < rows.length - 1) { d.row++; d.col = 0; } }
+        else if (k === KEY.UP) { if (d.row > 0) { d.row--; d.col = 0; } }
         else if (isBack(k)) { libCloseDetail(); return true; }
         else if (k === KEY.ENTER) {
-            if (d.row === 1) { libOpenDetail(d.similar[d.col]); return true; }
-            var b = buttons[d.col], st = d.full ? libStreams(d.full) : null;
+            if (R.k === 'sim') { libOpenDetail(d.similar[d.col]); return true; }
+            if (R.k === 'season') { d.series.si = d.col; d.series.eps = []; libSeriesEps(d); return true; }
+            if (R.k === 'ep') { if (d.series.eps[d.col]) { libPlayEpisode(d.series.eps[d.col]); } return true; }
+            var b = libDetailButtons(d)[d.col], st = d.full && !d.series ? libStreams(d.full) : null;
             if (b.k === 'audio' && st) { trkOpen(st, d.audio, d.sub, 0, libPickTrack); return true; }
             else if (b.k === 'subs' && st) { trkOpen(st, d.audio, d.sub, 1, libPickTrack); return true; }
+            else if (b.k === 'next' && d.series) { var nx = libNextEpisode(d); if (nx) { libPlayEpisode(nx); } return true; }
+            else if (b.k === 'after' && d.next) { libPlayEpisode(d.next); return true; }
             else if (b.k === 'resume' || b.k === 'play') { libPlay(d, b.k === 'resume'); return true; }
         } else { return false; }
         libRenderDetail();
@@ -3591,7 +4388,7 @@
         vp.at = vp.pos = at;
         vpRenderStatic();
         vpClass();
-        eng.open(r.url, { start: at, uhd: !!(v && v.Width > 1920 && jfDetectCaps().uhd),
+        eng.open(r.url, { start: at, uhd: !!(v && v.Width > 1920 && jfUhd()),
                           audioTrack: r.method === 'DirectPlay' && vp.streams.audio.length > 1 ? r.audio : -1 }, {
             ready: function () { if (tok === vp.tok) { vpReady(); } },
             buffering: function (b) { if (tok === vp.tok) { vp.buffering = b; vpClass(); } },
@@ -4044,8 +4841,497 @@
         lib.pages = {};
         libLoad(true);
         var d = lib.detail;
-        if (d && d.item && d.item.Id === item.Id) { libOpenDetail(d.item, { audio: tracks.audio, sub: tracks.sub, full: d.full }); }
+        if (d && d.series && d.item && item.SeriesId && d.item.Id === item.SeriesId) {
+            libOpenDetail(d.item, { si: d.series.si });      // fresh watched state on the episode list
+        } else if (d && d.item && d.item.Id === item.Id) {
+            libOpenDetail(d.item, { audio: tracks.audio, sub: tracks.sub, full: d.full });
+        } else if (d && d.item && item.SeriesId && d.item.Id !== item.Id) {
+            libOpenDetail(item);                             // Play next left the page on the old episode
+        }
     }
+
+    // ------------------------------------------------------------------ Energy page
+    //
+    // Today's energy distribution, drawn like Home Assistant's own card: solar, grid, battery, gas
+    // and water around the home, with dots running along each flow. It reads what the Energy
+    // dashboard is set up with (energy/get_prefs) and today's hourly statistics from the recorder,
+    // and splits every hour into flows the same way Home Assistant does (solar charges the battery
+    // first, then goes to the grid, and so on), so the numbers match the card in Home Assistant.
+    // Those statistics are made once an hour, so like the card it can be up to an hour behind.
+    // The page is there only when Home Assistant has an Energy dashboard, and it fetches again
+    // every 5 minutes while you look at it. The dots are SVG animations, paused off the page.
+
+    var P_EN = 6;
+    var EN_REFRESH = 300000;
+    var EN_R = 96;
+    var EN_POS = { solar: [650, 140], gas: [1100, 140], grid: [200, 415], home: [1100, 415], battery: [650, 690], water: [1100, 690] };
+    // the flow box between the circles; the lines tuck 12px under the circles they join
+    var EN_X0 = EN_POS.grid[0] + EN_R - 12, EN_X1 = EN_POS.home[0] - EN_R + 12, EN_Y0 = EN_POS.solar[1] + EN_R - 12, EN_Y1 = EN_POS.battery[1] - EN_R + 12;
+    var EN_ICON = {
+        solar: '<path d="M-20 -6 h40 l6 22 h-52 Z M-8 -6 l-3 22 M8 -6 l3 22 M-23 5 h46" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>' +
+            '<circle cx="12" cy="-20" r="6" fill="currentColor"/>',
+        grid: '<path d="M0 -24 L-12 22 M0 -24 L12 22 M-14 -12 H14 M-18 0 H18 M-8 8 L8 22 M8 8 L-8 22" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
+        home: '<path d="M-22 -2 L0 -22 L22 -2 M-15 -8 V20 H15 V-8 M-5 20 V6 H5 V20" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>',
+        gas: '<path fill-rule="evenodd" d="M2 -26 C4 -16 16 -10 16 4 C16 16 8 23 0 23 C-8 23 -16 16 -16 5 C-16 -4 -10 -9 -8 -16 C-6 -10 -4 -7 -1 -6 C2 -12 3 -19 2 -26 Z M0 20 C-4 20 -7 17 -7 12 C-7 7 -3 4 -1 -1 C2 4 7 7 7 12 C7 17 4 20 0 20 Z" fill="currentColor"/>',
+        water: '<path d="M0 -24 C8 -12 16 -2 16 8 C16 17 9 23 0 23 C-9 23 -16 17 -16 8 C-16 -2 -8 -12 0 -24 Z" fill="currentColor"/>'
+    };
+
+    var en = { known: !!H.get('enKnown', false), data: null, at: 0, loading: false, error: '', gen: 0, html: '', units: null, unitsFor: '' };
+
+    // Which statistics each part of the diagram adds up, from the Energy dashboard's settings.
+    // Grids are written two ways: the current one (stat_energy_from / _to on the source) and the
+    // older flow_from / flow_to lists. Batteries are either totals (into / out of) or directions.
+    function enSources(prefs) {
+        var s = { solar: [], from_grid: [], to_grid: [], to_battery: [], from_battery: [], home: [], gas: [], water: [],
+                  grid: 0, gridReturn: false, battery: 0, directions: false, totalsTo: [], totalsFrom: [], soc: [],
+                  measured: { grid_to_battery: [], solar_to_battery: [], battery_to_home: [], battery_to_grid: [] } };
+        each((prefs && prefs.energy_sources) || [], function (src) {
+            if (src.type === 'solar' && src.stat_energy_from) { s.solar.push(src.stat_energy_from); }
+            else if (src.type === 'home' && src.stat_energy_to) { s.home = [src.stat_energy_to]; }
+            else if (src.type === 'gas' && src.stat_energy_from) { s.gas.push(src.stat_energy_from); }
+            else if (src.type === 'water' && src.stat_energy_from) { s.water.push(src.stat_energy_from); }
+            else if (src.type === 'grid') {
+                s.grid++;
+                if (src.stat_energy_from) { s.from_grid.push(src.stat_energy_from); }
+                if (src.stat_energy_to) { s.to_grid.push(src.stat_energy_to); s.gridReturn = true; }
+                each(src.flow_from || [], function (f) { if (f.stat_energy_from) { s.from_grid.push(f.stat_energy_from); } });
+                each(src.flow_to || [], function (f) { if (f.stat_energy_to) { s.to_grid.push(f.stat_energy_to); s.gridReturn = true; } });
+            } else if (src.type === 'battery') {
+                s.battery++;
+                if (src.stat_soc) { s.soc.push({ eid: src.stat_soc, cap: src.capacity, capEid: src.entity_capacity }); }
+                if (src.stat_energy_from || src.stat_energy_to) {
+                    if (src.stat_energy_to) { s.to_battery.push(src.stat_energy_to); s.totalsTo.push(src.stat_energy_to); }
+                    if (src.stat_energy_from) { s.from_battery.push(src.stat_energy_from); s.totalsFrom.push(src.stat_energy_from); }
+                } else {
+                    s.directions = true;
+                    var m = s.measured;
+                    if (src.stat_energy_from_grid) { s.to_battery.push(src.stat_energy_from_grid); m.grid_to_battery.push(src.stat_energy_from_grid); }
+                    if (src.stat_energy_from_solar) { s.to_battery.push(src.stat_energy_from_solar); m.solar_to_battery.push(src.stat_energy_from_solar); }
+                    if (src.stat_energy_to_home) { s.from_battery.push(src.stat_energy_to_home); m.battery_to_home.push(src.stat_energy_to_home); }
+                    if (src.stat_energy_to_grid) { s.from_battery.push(src.stat_energy_to_grid); m.battery_to_grid.push(src.stat_energy_to_grid); }
+                }
+            }
+        });
+        return s;
+    }
+
+    function enHas(s) { return !!(s && (s.grid || s.solar.length || s.battery || s.gas.length || s.water.length)); }
+
+    function enStatIds(s) {
+        var ids = [], add = function (list) { each(list, function (id) { if (ids.indexOf(id) < 0) { ids.push(id); } }); };
+        add(s.solar); add(s.from_grid); add(s.to_grid); add(s.to_battery); add(s.from_battery); add(s.home);
+        return ids;
+    }
+
+    // Called when the Energy dashboard's settings arrive: the page appears or goes, and loads.
+    function enPrefsChanged() {
+        var has = enHas(enSources(ha.energyPrefs));
+        if (has !== en.known) {
+            en.known = has;
+            H.set('enKnown', has);
+            pagesUpdate();
+        }
+        en.at = 0;
+        if (has && (page === P_EN || !en.data)) { enLoad(true); }
+    }
+
+    // Home Assistant's split of one hour (or one period) into flows, in its order of priority:
+    // excess grid into the battery, solar into the battery, solar to the grid, battery to the grid,
+    // grid into the battery, then solar, battery and grid to the home.
+    function enInfer(d, usedTotal) {
+        var toGrid = Math.max(d.to_grid || 0, 0), toBat = Math.max(d.to_battery || 0, 0), solar = Math.max(d.solar || 0, 0),
+            fromGrid = Math.max(d.from_grid || 0, 0), fromBat = Math.max(d.from_battery || 0, 0);
+        var used = usedTotal !== undefined ? usedTotal : fromGrid + solar + fromBat - toGrid - toBat;
+        var left = Math.max(used, 0);
+        var g2b = Math.max(0, Math.min(toBat, fromGrid - left));
+        toBat -= g2b; fromGrid -= g2b;
+        var s2b = Math.min(solar, toBat); toBat -= s2b; solar -= s2b;
+        var s2g = Math.min(solar, toGrid); toGrid -= s2g; solar -= s2g;
+        var b2g = Math.min(fromBat, toGrid); fromBat -= b2g;
+        var g2b2 = Math.min(fromGrid, toBat); g2b += g2b2; fromGrid -= g2b2;
+        var uSolar = Math.min(left, solar); left -= uSolar;
+        var uBat = Math.min(fromBat, left); left -= uBat;
+        var uGrid = Math.min(left, fromGrid);
+        return { used_solar: uSolar, used_grid: uGrid, used_battery: uBat, used_total: used,
+                 grid_to_battery: g2b, battery_to_grid: b2g, solar_to_battery: s2b, solar_to_grid: s2g };
+    }
+
+    // With batteries that measure their directions, those flows are taken as they are and only
+    // the rest is split as above.
+    function enSplit(d, m) {
+        if (!m) { return enInfer(d); }
+        var c = function (v) { return Math.max(v || 0, 0); };
+        var metered = function (meter, flow) { return meter === undefined ? 0 : flow; };
+        var g2b = c(m.grid_to_battery), s2b = c(m.solar_to_battery), b2h = c(m.battery_to_home), b2g = c(m.battery_to_grid);
+        var fromGrid = c(d.from_grid), toGrid = c(d.to_grid), solar = c(d.solar);
+        var toBat = c(d.to_battery) + metered(d.from_grid, g2b) + metered(d.solar, s2b);
+        var fromBat = c(d.from_battery) + b2h + metered(d.to_grid, b2g);
+        var used = fromGrid + solar + fromBat - toGrid - toBat;
+        var r = enInfer({ from_grid: Math.max(fromGrid - g2b, 0), to_grid: Math.max(toGrid - b2g, 0), solar: Math.max(solar - s2b, 0),
+                          to_battery: d.to_battery, from_battery: d.from_battery }, Math.max(used - b2h, 0));
+        r.grid_to_battery += g2b; r.solar_to_battery += s2b; r.battery_to_grid += b2g; r.used_battery += b2h; r.used_total = used;
+        return r;
+    }
+
+    // Today's numbers from the recorder's hourly changes (stats: { id: [{ start, change }] }).
+    function enCompute(s, stats) {
+        var times = {}, list = [], t;
+        function series(ids) {
+            if (!ids.length) { return null; }
+            var out = {};
+            each(ids, function (id) {
+                each(stats[id] || [], function (p) {
+                    if (p.change === null || p.change === undefined) { return; }
+                    out[p.start] = (out[p.start] || 0) + p.change;
+                    if (!times[p.start]) { times[p.start] = true; list.push(p.start); }
+                });
+            });
+            return out;
+        }
+        var S = { solar: series(s.solar), from_grid: series(s.from_grid), to_grid: series(s.to_grid), home: series(s.home) };
+        var measured = s.directions;
+        S.to_battery = series(measured ? s.totalsTo : s.to_battery);
+        S.from_battery = series(measured ? s.totalsFrom : s.from_battery);
+        var allTo = series(s.to_battery), allFrom = series(s.from_battery);
+        var M = measured ? { grid_to_battery: series(s.measured.grid_to_battery), solar_to_battery: series(s.measured.solar_to_battery),
+                             battery_to_home: series(s.measured.battery_to_home), battery_to_grid: series(s.measured.battery_to_grid) } : null;
+        list.sort(function (a, b) { return new Date(a).getTime() - new Date(b).getTime(); });
+        var tot = { used_total: 0, used_solar: 0, used_grid: 0, used_battery: 0, grid_to_battery: 0, battery_to_grid: 0, solar_to_battery: 0, solar_to_grid: 0 };
+        var at = function (ser) { return ser ? ser[t] || 0 : undefined; };
+        var mv = function (ser) { return ser ? ser[t] || 0 : 0; };
+        var sum = function (ser) { var v = 0, k; for (k in (ser || {})) { if (ser.hasOwnProperty(k)) { v += ser[k]; } } return v; };
+        for (var i = 0; i < list.length; i++) {
+            t = list[i];
+            var r = enSplit({ from_grid: at(S.from_grid), to_grid: at(S.to_grid), solar: at(S.solar), to_battery: at(S.to_battery), from_battery: at(S.from_battery) },
+                M ? { grid_to_battery: mv(M.grid_to_battery), solar_to_battery: mv(M.solar_to_battery), battery_to_home: mv(M.battery_to_home), battery_to_grid: mv(M.battery_to_grid) } : null);
+            var home = S.home ? S.home[t] : undefined;
+            r.used_total = home !== undefined && home !== null ? Math.max(home, 0) : r.used_total;
+            for (var k in tot) { if (tot.hasOwnProperty(k)) { tot[k] += r[k]; } }
+        }
+        var fromGrid = sum(S.from_grid), toGrid = sum(S.to_grid);
+        var d = {
+            solar: s.solar.length ? sum(S.solar) : null,
+            fromGrid: s.grid ? fromGrid : null,
+            toGrid: s.gridReturn ? toGrid : null,
+            batteryIn: s.battery ? sum(allTo) : null,
+            batteryOut: s.battery ? sum(allFrom) : null,
+            solarToHome: s.solar.length ? tot.used_solar : 0,
+            solarToGrid: s.solar.length && s.grid ? tot.solar_to_grid : 0,
+            solarToBattery: s.solar.length && s.battery ? tot.solar_to_battery : 0,
+            batteryToHome: s.battery ? Math.max(tot.used_battery, 0) : 0,
+            batteryToGrid: s.battery && s.grid ? tot.battery_to_grid : 0,
+            gridToBattery: s.battery && s.grid ? tot.grid_to_battery : 0,
+            gridToHome: s.grid ? Math.max(tot.used_grid, 0) : 0,
+            home: Math.max(0, tot.used_total)
+        };
+        d.homeToGrid = Math.max((d.toGrid || 0) - d.solarToGrid - d.batteryToGrid, 0);
+        return d;
+    }
+
+    // Gas and water keep their own units (m³, L, kWh ...), read once from the statistics' metadata.
+    function enUnits(s, done) {
+        var ids = s.gas.concat(s.water), key = ids.join(',');
+        if (!ids.length) { done({}); return; }
+        if (en.units && en.unitsFor === key) { done(en.units); return; }
+        haSend('recorder/get_statistics_metadata', { statistic_ids: ids }, function (ok, res) {
+            var u = {};
+            each((ok && res) || [], function (m) { u[m.statistic_id] = m.statistics_unit_of_measurement || m.display_unit_of_measurement || ''; });
+            en.units = u; en.unitsFor = key;
+            done(u);
+        });
+    }
+
+    function enLoad(force) {
+        var s = enSources(ha.energyPrefs);
+        if (!ha.connected || !enHas(s) || en.loading) { return; }
+        if (!force && en.at && Date.now() - en.at < EN_REFRESH) { return; }
+        var gen = ++en.gen, start = new Date();
+        start.setHours(0, 0, 0, 0);
+        en.loading = true;
+        enUnits(s, function (units) {
+            var ids = enStatIds(s), vids = s.gas.concat(s.water), got = {}, left = (ids.length ? 1 : 0) + (vids.length ? 1 : 0), failed = '';
+            function finish() {
+                if (--left > 0 || gen !== en.gen) { return; }
+                en.loading = false;
+                if (failed) { en.error = failed; renderEnergy(); return; }
+                en.error = '';
+                en.at = Date.now();
+                en.data = enCompute(s, got);
+                var vsum = function (list) {
+                    if (!list.length) { return null; }
+                    var v = 0;
+                    each(list, function (id) { each(got[id] || [], function (p) { if (p.change) { v += p.change; } }); });
+                    return v;
+                };
+                en.data.gas = vsum(s.gas);
+                en.data.water = vsum(s.water);
+                en.data.gasUnit = s.gas.length ? units[s.gas[0]] || '' : '';
+                en.data.waterUnit = s.water.length ? units[s.water[0]] || '' : '';
+                renderEnergy();
+            }
+            function ask(list, unitsArg) {
+                var args = { start_time: start.toISOString(), end_time: new Date().toISOString(), statistic_ids: list, period: 'hour', types: ['change'] };
+                if (unitsArg) { args.units = unitsArg; }
+                haSend('recorder/statistics_during_period', args, function (ok, res, err) {
+                    if (ok && res) { for (var id in res) { if (res.hasOwnProperty(id)) { got[id] = res[id]; } } }
+                    else { failed = 'Could not read today\'s energy from Home Assistant (' + ((err && err.message) || 'no answer') + ')'; }
+                    finish();
+                });
+            }
+            if (!left) { en.loading = false; return; }
+            if (ids.length) { ask(ids, { energy: 'kWh' }); }
+            if (vids.length) { ask(vids, null); }
+        });
+    }
+
+    // Combined state of charge, weighted by capacity like Home Assistant (equal weights without one).
+    function enSoc(s) {
+        var bats = [], known = [];
+        each(s.soc, function (b) {
+            var st = ha.states[b.eid], v = st ? parseFloat(st.state) : NaN;
+            if (!isFinite(v)) { return; }
+            var cap = b.cap;
+            if (!(cap > 0) && b.capEid && ha.states[b.capEid]) { cap = parseFloat(ha.states[b.capEid].state); }
+            bats.push({ v: v, cap: cap > 0 ? cap : null });
+            if (cap > 0) { known.push(cap); }
+        });
+        if (!bats.length) { return null; }
+        var mean = known.length ? known.reduce(function (a, b) { return a + b; }, 0) / known.length : 1, w = 0, sum = 0;
+        each(bats, function (b) { var c = b.cap || mean; w += c; sum += b.v * c; });
+        return sum / w;
+    }
+
+    function enSocEids() {
+        var out = [];
+        each(enSources(ha.energyPrefs).soc, function (b) { out.push(b.eid); if (b.capEid) { out.push(b.capEid); } });
+        return out;
+    }
+
+    // Energy in one unit for the whole diagram (the one the largest value reads best in), with
+    // two decimals below 10, one below 100 and none above, as Home Assistant shows them.
+    function enScale(max) {
+        var units = ['Wh', 'kWh', 'MWh', 'GWh'], i = 1, v = max || 0;
+        while (Math.abs(v) < 1 && i > 0 && v !== 0) { v *= 1000; i--; }
+        while (Math.abs(v) >= 1000 && i < units.length - 1) { v /= 1000; i++; }
+        return { unit: units[i], f: Math.pow(1000, 1 - i) };
+    }
+
+    function enNum(v, unit) {
+        var a = Math.abs(v || 0), dp = a < 10 ? 2 : a < 100 ? 1 : 0;
+        var s = (v || 0).toFixed(dp);
+        if (dp) { s = s.replace(/0+$/, '').replace(/\.$/, ''); }
+        return s + (unit ? ' ' + unit : '');
+    }
+
+    function enHasFlow(v) { return Math.round((v || 0) * 1000) / 1000 > 0; }
+
+    function enX(x) { return EN_X0 + (EN_X1 - EN_X0) * x / 100; }
+    function enY(y) { return EN_Y0 + (EN_Y1 - EN_Y0) * y / 100; }
+    function enPath(pts) {
+        // pts: ['M', x, y, 'L', x, y, 'C', x1, y1, x2, y2, x, y] in the box's 0..100 units
+        var out = '', i = 0, c, n;
+        while (i < pts.length) {
+            c = pts[i++];
+            n = c === 'C' ? 3 : 1;
+            out += c;
+            for (var j = 0; j < n; j++) { out += (j ? ' ' : '') + enX(pts[i]).toFixed(1) + ',' + enY(pts[i + 1]).toFixed(1); i += 2; }
+            out += ' ';
+        }
+        return out;
+    }
+
+    function enArrow(dir, x, y, color) {
+        var p = { l: 'M8 -6 L-2 0 L8 6 M-2 0 H14', r: 'M-8 -6 L2 0 L-8 6 M2 0 H-14', d: 'M-6 -8 L0 2 L6 -8 M0 2 V-14', u: 'M-6 8 L0 -2 L6 8 M0 -2 V14' }[dir];
+        return '<path transform="translate(' + x + ',' + y + ')" d="' + p + '" fill="none" stroke="' + color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+
+    function enBatteryIcon(soc) {
+        var lvl = soc === null ? 0.7 : Math.max(0, Math.min(1, soc / 100)), h = Math.round(34 * lvl);
+        return '<rect x="-11" y="-20" width="22" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="3.2"/>' +
+            '<rect x="-5" y="-25" width="10" height="5" rx="1.5" fill="currentColor"/>' +
+            '<rect x="-7" y="' + (16 - h) + '" width="14" height="' + h + '" rx="1.5" fill="currentColor"/>';
+    }
+
+    function enCircle(key, color, label, labelAbove, inner, extra) {
+        var c = EN_POS[key], x = c[0], y = c[1];
+        return '<g class="ennode en-' + key + '">' +
+            (extra || '<circle cx="' + x + '" cy="' + y + '" r="' + EN_R + '" class="encirc" stroke="' + color + '"/>') +
+            inner +
+            (label ? '<text class="enlabel" x="' + x + '" y="' + (labelAbove ? y - EN_R - 22 : y + EN_R + 46) + '" text-anchor="middle">' + label + '</text>' : '') + '</g>';
+    }
+
+    function enIcon(name, x, y, color) {
+        return '<g transform="translate(' + x + ',' + y + ')" style="color:' + (color || 'currentColor') + '">' + name + '</g>';
+    }
+
+    function enDot(id, cls, color, dur, reverse) {
+        return '<circle r="7" class="endot ' + cls + '" fill="' + color + '"><animateMotion dur="' + dur.toFixed(2) + 's" repeatCount="indefinite" calcMode="linear"' +
+            (reverse ? ' keyPoints="1;0" keyTimes="0;1"' : '') + '><mpath xlink:href="#' + id + '"/></animateMotion></circle>';
+    }
+
+    var EN_COL = { solar: '#ff9800', grid: '#488fc2', ret: '#8353d1', batIn: '#f06292', batOut: '#4db6ac', gas: '#8e021b', water: '#00bcd4', home: '#9aa0a6' };
+
+    function enSvg(s, d) {
+        var C = EN_COL, hasSolar = s.solar.length > 0, hasBat = s.battery > 0, hasGrid = s.grid > 0, hasGas = s.gas.length > 0, hasWater = s.water.length > 0;
+        var soc = hasBat ? enSoc(s) : null;
+        var sc = enScale(Math.max(d.home || 0, d.solar || 0, d.fromGrid || 0, d.toGrid || 0, d.batteryIn || 0, d.batteryOut || 0));
+        var E = function (v) { return enNum((v || 0) * sc.f, sc.unit); };
+        var lines = '', dots = '', nodes = '', P = EN_POS;
+        var flows = [d.solarToGrid, d.solarToHome, d.gridToHome, d.homeToGrid, d.solarToBattery, d.batteryToHome, d.gridToBattery, d.batteryToGrid];
+        var total = flows.reduce(function (a, b) { return a + (b || 0); }, 0) || 1;
+        // Home Assistant's 6 - share * 5 seconds, a little slower: these lines are much longer on a television
+        var dur = function (v) { return (6 - (v / total) * 5) * 1.6; };
+        var path = function (id, cls, color, dPath) {
+            lines += '<path id="enp-' + id + '" class="enline ' + cls + '" stroke="' + color + '" d="' + dPath + '"/>';
+        };
+        if (s.gridReturn && hasSolar) {
+            path('return', 'return', C.ret, hasBat ? enPath(['M', 45, 0, 'L', 45, 15, 'C', 45, 50, 35, 45, 15, 45, 'L', -5, 45])
+                : enPath(['M', 47, 0, 'L', 47, 15, 'C', 47, 55, 37, 50, 17, 50, 'L', -3, 50]));
+        }
+        if (hasSolar) {
+            path('solar', 'solar', C.solar, hasBat ? enPath(['M', 55, 0, 'L', 55, 15, 'C', 55, 50, 65, 45, 85, 45, 'L', 105, 45])
+                : enPath(['M', 53, 0, 'L', 53, 15, 'C', 53, 55, 63, 50, 83, 50, 'L', 103, 50]));
+        }
+        if (hasBat) {
+            path('battery-house', 'battery-house', C.batOut, enPath(['M', 55, 100, 'L', 55, 85, 'C', 55, 50, 65, 55, 85, 55, 'L', 105, 55]));
+            if (hasGrid) {
+                path('battery-grid', 'battery-grid', enHasFlow(d.batteryToGrid) && !enHasFlow(d.gridToBattery) ? C.ret : C.grid,
+                    enPath(['M', 45, 100, 'L', 45, 85, 'C', 45, 50, 35, 55, 15, 55, 'L', -5, 55]));
+            }
+        }
+        if (hasBat && hasSolar) { path('battery-solar', 'battery-solar', C.batIn, enPath(['M', 50, 0, 'L', 50, 100])); }
+        if (hasGrid) {
+            var gy = hasBat ? 50 : hasSolar ? 56 : 53;
+            path('grid', 'grid', C.grid, enPath(['M', -5, gy, 'L', 105, gy]));
+        }
+        if (enHasFlow(d.solarToGrid)) { dots += enDot('enp-return', 'return', C.ret, dur(d.solarToGrid)); }
+        if (enHasFlow(d.solarToHome)) { dots += enDot('enp-solar', 'solar', C.solar, dur(d.solarToHome)); }
+        if (enHasFlow(d.gridToHome)) { dots += enDot('enp-grid', 'grid', C.grid, dur(d.gridToHome)); }
+        if (enHasFlow(d.homeToGrid)) { dots += enDot('enp-grid', 'return', C.ret, dur(d.homeToGrid), true); }
+        if (enHasFlow(d.solarToBattery)) { dots += enDot('enp-battery-solar', 'battery-solar', C.batIn, dur(d.solarToBattery)); }
+        if (enHasFlow(d.batteryToHome)) { dots += enDot('enp-battery-house', 'battery-house', C.batOut, dur(d.batteryToHome)); }
+        if (enHasFlow(d.gridToBattery)) { dots += enDot('enp-battery-grid', 'battery-from-grid', C.grid, dur(d.gridToBattery), true); }
+        if (enHasFlow(d.batteryToGrid)) { dots += enDot('enp-battery-grid', 'battery-to-grid', C.ret, dur(d.batteryToGrid)); }
+        if (hasGas) {
+            lines += '<path id="enp-gas" class="enline gas" stroke="' + C.gas + '" d="M1100,' + (P.gas[1] + EN_R - 12) + ' V' + (P.home[1] - EN_R + 12) + '"/>';
+            if (enHasFlow(d.gas)) { dots += enDot('enp-gas', 'gas', C.gas, 2 * 1.6); }
+        }
+        if (hasWater) {
+            lines += '<path id="enp-water" class="enline water" stroke="' + C.water + '" d="M1100,' + (P.home[1] + EN_R - 12) + ' V' + (P.water[1] - EN_R + 12) + '"/>';
+            if (enHasFlow(d.water)) { dots += enDot('enp-water', 'water', C.water, 2 * 1.6); }
+        }
+
+        if (hasSolar) {
+            nodes += enCircle('solar', C.solar, 'Solar', true,
+                enIcon(EN_ICON.solar, P.solar[0], P.solar[1] - 30) +
+                '<text class="enval" x="' + P.solar[0] + '" y="' + (P.solar[1] + 42) + '" text-anchor="middle">' + E(d.solar) + '</text>');
+        }
+        if (hasGas) {
+            nodes += enCircle('gas', C.gas, 'Gas', true,
+                enIcon(EN_ICON.gas, P.gas[0], P.gas[1] - 30) +
+                '<text class="enval" x="' + P.gas[0] + '" y="' + (P.gas[1] + 42) + '" text-anchor="middle">' + esc(enNum(d.gas, d.gasUnit)) + '</text>');
+        }
+        if (hasGrid) {
+            var gx = P.grid[0], gyc = P.grid[1], gin = '';
+            gin += enIcon(EN_ICON.grid, gx, gyc - 42);
+            if (s.gridReturn) {
+                gin += enArrow('l', gx - 72, gyc + 2, C.ret) + '<text class="enval small" x="' + (gx - 54) + '" y="' + (gyc + 13) + '" fill="' + C.ret + '">' + E(d.toGrid) + '</text>';
+                gin += enArrow('r', gx - 66, gyc + 38, C.grid) + '<text class="enval small" x="' + (gx - 54) + '" y="' + (gyc + 49) + '" fill="' + C.grid + '">' + E(d.fromGrid) + '</text>';
+            } else {
+                gin += '<text class="enval" x="' + gx + '" y="' + (gyc + 42) + '" text-anchor="middle" fill="' + C.grid + '">' + E(d.fromGrid) + '</text>';
+            }
+            nodes += enCircle('grid', C.grid, 'Grid', false, gin);
+        }
+        if (hasBat) {
+            var bx = P.battery[0], by = P.battery[1], bin = '';
+            bin += enIcon(enBatteryIcon(soc), bx - (soc !== null ? 34 : 0), by - 46);
+            if (soc !== null) { bin += '<text class="enval" x="' + (bx - 12) + '" y="' + (by - 34) + '">' + Math.round(soc) + '%</text>'; }
+            bin += enArrow('d', bx - 62, by + 6, C.batIn) + '<text class="enval small" x="' + (bx - 46) + '" y="' + (by + 15) + '" fill="' + C.batIn + '">' + E(d.batteryIn) + '</text>';
+            bin += enArrow('u', bx - 62, by + 42, C.batOut) + '<text class="enval small" x="' + (bx - 46) + '" y="' + (by + 51) + '" fill="' + C.batOut + '">' + E(d.batteryOut) + '</text>';
+            nodes += enCircle('battery', C.batOut, 'Battery', false, bin);
+        }
+        if (hasWater) {
+            nodes += enCircle('water', C.water, 'Water', false,
+                enIcon(EN_ICON.water, P.water[0], P.water[1] - 30) +
+                '<text class="enval" x="' + P.water[0] + '" y="' + (P.water[1] + 42) + '" text-anchor="middle">' + esc(enNum(d.water, d.waterUnit)) + '</text>');
+        }
+        // Home: its ring shows where today's energy came from (solar, battery, grid)
+        var hx = P.home[0], hy = P.home[1], circ = 2 * Math.PI * EN_R, ring = '';
+        var rs = Math.max(d.solarToHome, 0), rb = Math.max(d.batteryToHome, 0), rg = Math.max(d.gridToHome, 0), rt = rs + rb + rg, off = 0;
+        if (rt > 0) {
+            each([[rs, C.solar], [rb, C.batOut], [rg, C.grid]], function (a) {
+                var len = circ * a[0] / rt;
+                if (len > 0) {
+                    ring += '<circle cx="' + hx + '" cy="' + hy + '" r="' + EN_R + '" class="encirc ring" stroke="' + a[1] + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (circ - len).toFixed(2) +
+                        '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 ' + hx + ' ' + hy + ')"/>';
+                    off += len;
+                }
+            });
+            ring = '<circle cx="' + hx + '" cy="' + hy + '" r="' + EN_R + '" class="encirc" stroke="transparent"/>' + ring;
+        }
+        nodes += enCircle('home', C.home, '', false,
+            enIcon(EN_ICON.home, hx, hy - 30) +
+            '<text class="enval" x="' + hx + '" y="' + (hy + 42) + '" text-anchor="middle">' + E(d.home) + '</text>', ring || null);
+
+        return '<svg id="enSvg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1144" height="739" viewBox="0 0 1300 840">' +
+            '<g class="enlines">' + lines + '</g><g class="endots">' + dots + '</g>' + nodes + '</svg>';
+    }
+
+    function enTime(ms) {
+        var d = new Date(ms), h = d.getHours(), m = ('0' + d.getMinutes()).slice(-2);
+        return cfg.clock24 ? h + ':' + m : ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' am' : ' pm');
+    }
+
+    function renderEnergy() {
+        var box = $('enArea');
+        if (!box) { return; }
+        var s = enSources(ha.energyPrefs), html;
+        if (!en.data) {
+            html = '<div class="encard"><div class="enempty">' + esc(en.error ||
+                (!ha.connected ? 'Waiting for Home Assistant...' : !ha.energyPrefs ? 'Reading the Energy dashboard...' : 'Reading today\'s energy...')) + '</div></div>';
+        } else {
+            html = '<div class="encard">' + enSvg(s, en.data) +
+                '<div class="ennote">' + esc(en.error ? en.error : 'Energy today · from Home Assistant\'s Energy dashboard, which counts it once an hour · read at ' + enTime(en.at)) + '</div></div>';
+        }
+        if (html !== en.html) {          // a new copy restarts the dots, so only when something changed
+            en.html = html;
+            box.innerHTML = html;
+            // SVG animations put in after the page loaded don't start until their clock is set, and
+            // only once the browser has taken them in, so a moment later
+            setTimeout(function () {
+                var svg = $('enSvg');
+                if (svg && svg.setCurrentTime) { svg.setCurrentTime(0); }
+            }, 60);
+        }
+        enAnimate();
+    }
+
+    // The dots only run while the page is on screen.
+    function enAnimate() {
+        var svg = $('enSvg');
+        if (!svg || !svg.pauseAnimations) { return; }
+        if (page === P_EN) { svg.unpauseAnimations(); } else { svg.pauseAnimations(); }
+    }
+
+    function enStatus() {
+        var s = enSources(ha.energyPrefs);
+        if (!ha.energyPrefs) { return en.known ? 'waiting for Home Assistant' : 'no Energy dashboard found yet'; }
+        if (!enHas(s)) { return 'Home Assistant has no Energy dashboard'; }
+        var parts = [screenOn(P_EN) ? 'shown' : 'hidden (Settings > Screens)'];
+        parts.push([s.grid ? 'grid' : '', s.solar.length ? 'solar' : '', s.battery ? 'battery' + (s.directions ? ' (directions)' : '') : '',
+            s.gas.length ? 'gas' : '', s.water.length ? 'water' : ''].filter(function (x) { return x; }).join(', '));
+        parts.push(en.error ? en.error : en.at ? 'read at ' + enTime(en.at) : 'not read yet');
+        return parts.join(' · ');
+    }
+
+    setInterval(function () { if (page === P_EN) { enLoad(false); } }, 60000);
+
+    window.HavenEnergy = {
+        sources: function () { return enSources(ha.energyPrefs); },
+        data: function () { return en.data; },
+        compute: enCompute, split: enSplit, infer: enInfer, status: enStatus,
+        load: function () { enLoad(true); }
+    };
 
     // ------------------------------------------------------------------ Music page
     //
@@ -5390,8 +6676,10 @@
             ul.appendChild(li);
             return;
         }
-        var sections = [['Suggested', ha.suggested]];
+        var gone = goneWidgets();
+        var sections = [['No longer in Home Assistant', gone], ['Suggested', ha.suggested]];
         var listed = {}, byArea = {}, areaNames = [];
+        each(gone, function (eid) { listed[eid] = true; });
         each(ha.suggested, function (eid) { listed[eid] = true; });
         each(selected(), function (eid) {        // chosen items that are not suggestions come first in their area
             if (!listed[eid] && ha.states[eid]) { var a = areaOf(eid) || 'No area'; (byArea[a] = byArea[a] || []).push(eid); listed[eid] = true; }
@@ -5429,7 +6717,14 @@
                 li.setAttribute('data-eid', eid);
                 li.innerHTML = '<span class="box"></span><span class="name"></span><span class="where"></span><span class="val"></span>';
                 li.children[1].textContent = displayName(eid);
-                var kind = kindOf(eid);
+                var kind = kindOf(eid), why = widgetGone(eid);
+                if (why) {
+                    li.className += ' gone';
+                    li.children[2].textContent = (why === 'disabled' ? 'Disabled in Home Assistant' : 'Removed from Home Assistant') + ' · ' + eid;
+                    frag.appendChild(li);
+                    pickItems.push(eid);
+                    return;
+                }
                 li.children[2].textContent = (kind === 'button' ? (runOf(eid) ? runOf(eid).label : isDimmable(eid) ? 'Dimmable light' : eid.indexOf('light.') === 0 ? 'Light' : 'Switch')
                     : kind === 'camera' ? 'Camera' : 'Sensor') + ' · ' + eid;
                 li.children[3].textContent = runOf(eid) ? ctlState(eid) : kind === 'camera' ? (f.dim ? '–' : cap((ha.states[eid] || {}).state || ''))
@@ -5486,9 +6781,11 @@
     }
 
     function pickCountText() {
+        var gone = goneWidgets().length;
         return 'Sensors ' + selectedOf('sensor').length + ' of ' + MAX_SENSORS +
             ' · Lights and switches ' + selectedOf('button').length + ' of ' + MAX_BUTTONS +
-            ' · Cameras ' + selectedOf('camera').length + ' of ' + MAX_CAMERAS;
+            ' · Cameras ' + selectedOf('camera').length + ' of ' + MAX_CAMERAS +
+            (gone ? ' · ' + gone + ' no longer in Home Assistant' : '');
     }
 
     // ================================================================== dock
@@ -6186,7 +7483,8 @@
             var note = p === startPage() ? 'opens first, Back leads here'
                 : p === P_LIB && !jfSignedIn() ? 'appears once you sign in to Jellyfin'
                 : p === P_HOME && !screenOn(p) ? 'hidden with its app dock'
-                : p === P_MUS ? 'songs from Home Assistant\'s media folder' : '';
+                : p === P_MUS ? 'songs from Home Assistant\'s media folder'
+                : p === P_EN ? (en.known ? 'today\'s energy from Home Assistant' : 'appears once Home Assistant has an Energy dashboard') : '';
             html += '<li class="item' + (screenOn(p) ? ' checked' : '') + (scr.moving === p ? ' moving' : '') + (scr.row === i ? ' focused' : '') +
                 '" data-screen="' + PAGE_KEYS[p] + '"><span class="box"></span><span class="name">' + PAGE_NAMES[p] + '</span>' +
                 '<span class="where">' + note + '</span><span class="val">' + (scr.moving === p ? '↕ ' : '') + (i + 1) + '</span></li>';
@@ -6260,22 +7558,41 @@
         }
         if (def.action === 'address') { return shortBase(); }
         if (def.action === 'rebuild') { return 'Run now'; }
+        if (def.action === 'pexels') {
+            var from = pexelsFrom();
+            return from === 'ha' ? 'Pexels (key from Home Assistant)' : from ? 'Pexels (key ends ' + pexelsKey().slice(-4) + ')' : 'Wikimedia Commons (no key)';
+        }
         if (def.action === 'update') { return updateText || 'Check now'; }
         if (def.action === 'diag') { return 'Open'; }
         if (def.key === 'senLoc') { return def.options[optionIndex(def)][1] + (screenShows(cfg.senLoc === 'controls' ? P_CTL : P_HOME) ? '' : ' (screen hidden)'); }
+        if (def.key === 'saver' && !cfg.interval) { return cfg.saver ? def.options[optionIndex(def)][1] + ' (needs Change wallpaper)' : 'Off (needs Change wallpaper)'; }
         return def.options[optionIndex(def)][1];
     }
 
+    // Rows keep a flat index (setRow) and are only grouped for display: a heading, then its cards.
     function renderSettings() {
-        var ul = $('settingsRows');
-        ul.innerHTML = '';
+        var box = $('settingsRows');
+        box.innerHTML = '';
+        var sec = null, grid = null;
         each(SETTINGS_DEF, function (def, i) {
+            if (def.sec && def.sec !== sec) {
+                sec = def.sec;
+                var wrap = document.createElement('div');
+                wrap.className = 'setSec';
+                var head = document.createElement('h3');
+                head.textContent = sec;
+                grid = document.createElement('div');
+                grid.className = 'setGrid';
+                wrap.appendChild(head);
+                wrap.appendChild(grid);
+                box.appendChild(wrap);
+            }
             var li = document.createElement('li');
             li.innerHTML = '<span class="label"></span><span class="value' + (def.action ? ' action' : '') + '"></span>';
             li.firstChild.textContent = def.label;
             li.lastChild.textContent = valueText(def);
             if (i === setRow) { li.className = 'focused'; }
-            ul.appendChild(li);
+            grid.appendChild(li);
         });
     }
 
@@ -6300,13 +7617,16 @@
     function changeSetting(dir) {
         var def = SETTINGS_DEF[setRow];
         if (def.action) { return; }
+        if (def.key === 'saver' && !cfg.interval) { toast('The screen saver shows changing wallpapers: set Change wallpaper first', 3500); return; }
         var i = (optionIndex(def) + dir + def.options.length) % def.options.length;
         var before = cfg[def.key];
         cfg[def.key] = def.options[i][0];
         save(def.key);
         if (def.key === 'interval') { scheduleWalls(); }
-        if (def.key === 'source') { refreshHaWalls(); nextWall(); }
-        if (def.key === 'motion' || def.key === 'captions') { wallPos = (wallPos + playlist().length - 1) % Math.max(1, playlist().length); nextWall(); }
+        if (def.key === 'interval' || def.key === 'saver') { saverArm(); }
+        if (def.key === 'source') { onlineReset(); refreshHaWalls(); nextWall(); haSubscribe(); }
+        if (def.key === 'motion') { wallPos = (wallPos + playlist().length - 1) % Math.max(1, playlist().length); nextWall(); }
+        if (def.key === 'captions') { $('caption').textContent = $('saverCap').textContent = cfg.captions && wallShown ? wallShown.caption : ''; }   // same picture, name on or off
         if (def.key === 'clock24') { tickClock(); renderWeather(!ha.connected); }
         if (def.key === 'wxStyle') { wxSubscribe(); renderWeather(!ha.connected); }
         if (def.key === 'season') {
@@ -6333,7 +7653,8 @@
         else if (action === 'apps') { openApps(); }
         else if (action === 'rebuild') { rebuildApps(); }
         else if (action === 'screens') { openScreens(); }
-        else if (action === 'address') { openEditor(); }
+        else if (action === 'address') { openEditor('address'); }
+        else if (action === 'pexels') { openEditor('pexels'); }
         else if (action === 'diag') { openDiag(); }
         else if (action === 'jellyfin') { jfOpen(); }
         else if (action === 'update') {
@@ -6349,18 +7670,39 @@
 
     // ------------------------------------------------------------------ address editor
 
-    function openEditor() {
+    // The same panel edits the Home Assistant address and the Pexels key for online photos.
+    var editing = 'address';
+
+    function openEditor(what) {
+        editing = what || 'address';
         mode = 'editor';
         $('settings').hidden = true;
         $('editor').hidden = false;
         var input = $('addr');
-        input.value = H.base() || '';
+        if (editing === 'pexels') {
+            $('editTitle').textContent = 'Online photos';
+            $('editHint').textContent = 'With a free Pexels key (pexels.com/api) the online wallpapers come from Pexels. ' +
+                'Leave it empty to use Wikimedia Commons, which needs no key. Rather not type it? Paste it in Home Assistant ' +
+                'as a Text helper named Haven Pexels key (input_text.haven_pexels_key) and leave this empty.' +
+                (haPexelsKey() ? ' Home Assistant has one now.' : '');
+            input.value = H.get('pexelsKey', '') || '';
+        } else {
+            $('editTitle').textContent = 'Home Assistant address';
+            $('editHint').textContent = 'The IP is enough, for example 192.168.1.10. Haven adds :8123/local/haven/ itself.';
+            input.value = H.base() || '';
+        }
         setTimeout(function () { input.focus(); }, 50);
     }
 
     function closeEditor(saveIt) {
         var input = $('addr');
-        if (saveIt) {
+        if (saveIt && editing === 'pexels') {
+            var key = input.value.replace(/\s+/g, '');
+            H.set('pexelsKey', key);
+            onlineReset();
+            if (onlineOn()) { nextWall(); }
+            toast(key ? 'Online photos now come from Pexels' : 'Online photos now come from Wikimedia Commons', 4000);
+        } else if (saveIt) {
             var b = H.setBase(input.value);
             haWalls = [];
             refreshHaWalls();
@@ -6388,11 +7730,13 @@
             ['Last update check', st.lastCheck + ' · ' + st.lastResult],
             ['Home Assistant widgets', (ha.status || 'not started') + (ha.connected ? ' · ' + ha.all.length + ' entities' : '')],
             ['Home Assistant wallpapers', haWalls.length + (cfg.source === 'builtin' ? ' (not in use)' : '')],
+            ['Online photos', onlineStatus()],
             ['Seasonal effects', fxStatus()],
             ['Weather page', wxStatus()],
             ['Jellyfin', jfStatus()],
             ['Jellyfin player', vpStatus()],
             ['Music', musStatus()],
+            ['Energy', enStatus()],
             ['Camera player', (H.get('camPlayer', null) ? H.get('camPlayer', null) + ' (worked last time)' : 'not used yet') +
                 (cam.lastError ? ' · last problem: ' + cam.lastError : '')]
         ];
@@ -6455,6 +7799,12 @@
     function onKey(e) {
         var k = e.keyCode, handled = true;
         if (!k) { return; }
+        saverArm();                              // every key restarts the idle time
+        if (saver.on) {                          // and the first one only wakes the screen
+            saverShow(false);
+            if (e.preventDefault) { e.preventDefault(); }
+            return;
+        }
 
         if (!trk.open && mode !== 'video' && mode !== 'camera' && mode !== 'editor' && mode !== 'jfinput' && musMediaKey(k)) {
             if (e.preventDefault) { e.preventDefault(); }
@@ -6524,6 +7874,8 @@
             if (mode === 'video') { vpClose(); }   // saves the resume point; the details view offers Resume
             clearInterval(wallTimer);
             clearTimeout(clockTimer);
+            clearTimeout(saver.timer);
+            saverShow(false);
             clearTimeout(camStill.timer);
             wallTimer = null;
             updateFx();
@@ -6532,6 +7884,7 @@
             tickClock();                                           // also restarts the effects
             if (Date.now() - haListAt > 5 * 60000) { refreshHaWalls(); }
             scheduleWalls();
+            saverArm();
             if (!ha.ws && !ha.authFailed) { ha.retryMs = 2000; haConnect(); }
             musUnhold('hidden', false);             // waits, paused, for Play
         }
@@ -6552,13 +7905,15 @@
         tickClock();
         renderDock();
         // Built-in wallpaper first so the screen is never empty, Home Assistant ones join the rotation.
-        if (cfg.source === 'ha' && builtinWalls.length) {
+        if ((cfg.source === 'ha' || onlineOn()) && builtinWalls.length) {
             showWall(builtinWalls[wallPos % builtinWalls.length], 0);
+            if (onlineOn()) { setTimeout(function () { nextWall(); }, 1500); }
         } else {
             nextWall();
         }
         refreshHaWalls();
         scheduleWalls();
+        saverArm();
         renderWidgets();
         H.apps.list(function (list) {
             if (list) { installedApps = list; }

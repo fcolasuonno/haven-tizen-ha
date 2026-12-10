@@ -3,8 +3,9 @@
 A Home Assistant powered home screen for Samsung Tizen TVs. Pages you slide between with
 the remote: **Home** (your apps and up to 30 sensors), **Controls** (lights and switches by
 room, with dimming), **Weather** (the week ahead, in one of two styles), **Cameras** (up to 9
-live cameras in an adaptive grid), **Library** (your Jellyfin movies, with a player) and
-**Music** (songs from Home Assistant's media folder, played by the TV). You pick which ones
+live cameras in an adaptive grid), **Library** (your Jellyfin movies, with a player),
+**Music** (songs from Home Assistant's media folder, played by the TV) and **Energy** (today's
+energy distribution, animated like Home Assistant's own card). You pick which ones
 show and in what order. Install it from the [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung)
 community catalog in a few minutes, or build it yourself with Tizen Studio. Copy a few files
 to Home Assistant and the design lives there too: change it on Home Assistant and the TV
@@ -48,6 +49,10 @@ updates itself.
 |---|---|
 | ![Music page](docs/screenshots/music.jpg) | ![Mini player on Home](docs/screenshots/music-mini.jpg) |
 
+| Energy: today's distribution, with moving dots on every flow | Energy in the light theme |
+|---|---|
+| ![Energy page](docs/screenshots/energy.jpg) | ![Energy page, light theme](docs/screenshots/energy-light.jpg) |
+
 *Screenshots use sample data.*
 
 ## Why
@@ -87,14 +92,21 @@ the home screen.
   OK opens the live stream through Home Assistant's HLS.
 - **Clock and wallpapers:** six built-in nature scenes plus your own photos from Home
   Assistant, resized for the TV automatically.
+- **Online photos (optional):** like the screensaver on an Android TV or Shield, Haven can
+  show a new photo from the internet at each wallpaper change. See
+  [Online photos](#online-photos).
+- **Screen saver (optional):** after 5, 10, 15 or 30 idle minutes only the changing wallpapers,
+  the seasonal effects, the clock and the wallpaper name stay on screen. See
+  [Screen saver](#screen-saver).
 - **Library (Jellyfin):** sign in to your Jellyfin server from Settings with Quick Connect
-  or a password and a fifth page appears with your movies: Continue watching, Recently
-  added, and every movie in a poster grid you can sort and jump through by letter. OK opens
-  the details: rating, runtime, when it would end, audio and subtitle languages, and whether
-  this TV plays the file as it is. Haven detects what your TV can play and negotiates every
-  title with Jellyfin accordingly, then plays it full screen with Samsung's own player:
-  resume, seeking, chapters, audio tracks and subtitles, with your progress saved to
-  Jellyfin. TV shows come next.
+  or a password and a fifth page appears with your films and series: Continue watching,
+  Recently added, and everything in a poster grid you can sort, filter with the All / Movies
+  / Series chips and jump through by letter. OK opens a film's details: rating, runtime, when
+  it would end, audio and subtitle languages, and whether this TV plays the file as it is. A
+  series opens its seasons and episodes instead, with Play/Resume on the episode you were
+  watching. Haven detects what your TV can play and negotiates every title with Jellyfin
+  accordingly, then plays it full screen with Samsung's own player: resume, seeking, chapters,
+  audio tracks and subtitles, with your progress saved to Jellyfin.
 - **Auto-discovery:** on first connection Haven picks sensible defaults (weather, a few
   temperatures, solar, humidity, up to 12 lights and all cameras). It finds solar from the
   Energy dashboard, prefers camera sub-streams, and skips diagnostic entities. A picker on
@@ -103,7 +115,15 @@ the home screen.
   (`/media/Music`) on the TV: Play all, Shuffle, Repeat, folders, the cover and names from the
   MP3 tags, and Resume after the TV was off. It keeps playing while you move between pages, a
   small player at the top left shows the song, and the remote's media keys work everywhere.
-- **Dark, light or auto theme:** auto follows `sun.sun`.
+- **Energy:** today's energy distribution from Home Assistant's Energy dashboard, drawn like
+  its own card: solar, grid, battery (with its charge), gas and water around your home, with
+  dots running along every flow, faster where more energy went. It appears by itself once Home
+  Assistant has an Energy dashboard.
+- **Themes:** Default (dark), Light, Slate, Night City, Comic Book, Woodtype, Switch and
+  Geocities 98, picked in Settings > Theme; a theme is one entry in a table, so adding your own
+  is a dozen colours. A theme can also carry a typeface and draw its own chrome — the inked
+  panels of Comic Book, the slab shadows of Woodtype, the console rings of Switch. Auto follows
+  `sun.sun` (`Default` at night, `Light` by day).
 - **Seasonal and weather effects:** snow, rain, storms, fog, stars, autumn leaves, Halloween,
   Valentine's Day, St. Patrick's Day, spring blossoms, Fourth of July and New Year fireworks,
   and confetti on birthdays from your Home Assistant calendar. Light enough for a 2018 TV.
@@ -436,6 +456,7 @@ and sliding follow at once.
 - At least one screen stays on. Library only appears while you're signed in to Jellyfin, so if
   it's the only one ticked and you sign out, Home comes back.
 - Music starts hidden; tick it here to use it.
+- Energy only appears when Home Assistant has an Energy dashboard; untick it here to hide it.
 
 **Choosing widgets:** Settings > **Home Assistant widgets**. It lists a
 *Suggested* section, then everything else grouped by area, with live values. OK ticks or
@@ -544,9 +565,11 @@ Settings > Screens; if the screen you pick is hidden, the setting says so.
 - The Yellow panel shows the Jellyfin server, user and conversion setting.
 
 **Library:** the fifth page, after Cameras.
-- **Rows:** *Continue watching* (with how much is left), *Recently added*, then *All movies*.
-  Up and Down move between rows, Left and Right along them.
-- **All movies:** a poster grid with sort chips above it: A to Z, Recently added, Year and
+- **Filter:** the chips at the top pick *All*, *Movies* or *Series*; the rows, the grid and
+  the counts follow it.
+- **Rows:** *Continue watching* (with how much is left; a series episode reads "Show · S1 E4"),
+  *Recently added*, then *All titles*. Up and Down move between rows, Left and Right along them.
+- **All titles:** a poster grid with sort chips above it: A to Z, Recently added, Year and
   Unwatched. Watched titles carry a tick. Posters load as you scroll, so large libraries stay
   quick.
 - **Jumping:** CH + / CH - jump to the next or previous letter in A to Z (a letter rail on the
@@ -558,6 +581,14 @@ Settings > Screens; if the screen you pick is hidden, the setting says so.
   from your profile; OK on either opens a list to choose another, and the badge updates (a
   DTS track turns *Direct play* into *Audio converted*). *More like this* sits underneath.
   Back closes it.
+- **Series:** OK on a series poster opens it on the season you're up to, with a chip per
+  season when it has more than one, a tick on the episodes you have watched and a bar on the
+  ones you are part way through. *Play* at the top (it reads *Resume* when you were part way
+  through) starts the next episode across all seasons, using Jellyfin's *Next up* and leaving
+  specials out, and OK on any episode starts it straight away.
+- **An episode on its own:** a card in *Continue watching* opens that episode's page. With ten
+  minutes or less left it also offers *Play next*, naming the episode that follows it (the
+  next season's first episode after a finale); on the last episode of a series there is none.
 
 **Playing:** *Resume*, *Play* or *Play from start* in the details view.
 - **The player:** Samsung's AVPlay, the TV's own video engine, so MKV, HEVC, HDR10 and Dolby
@@ -582,6 +613,22 @@ Settings > Screens; if the screen you pick is hidden, the setting says so.
   so a Raspberry Pi isn't left working.
 - The screensaver stays off while a film plays, and a design update from Home Assistant
   waits until it ends. The Yellow panel shows how the last title played.
+
+**Energy:** set up Home Assistant's Energy dashboard (Settings > Dashboards > Energy) and the
+page appears in the toolbar. Nothing else needs installing.
+- **What it shows:** today since midnight, the same numbers as Home Assistant's *Energy
+  distribution* card: what the solar panels made, what came from and went back to the grid,
+  what went into and out of the battery, what the home used, and gas and water if you track
+  them. The ring around the home shows where its energy came from (solar, battery, grid).
+- **The flows:** Haven splits every hour the way Home Assistant does (solar charges the battery
+  first, then goes to the grid, then to the home, and so on), so the lines and dots match the
+  card. A dot runs on every line that carried energy today; the busier the line, the faster.
+  Batteries that measure their own directions (grid or solar in, home or grid out) are used as
+  measured.
+- **How fresh:** Home Assistant counts energy once an hour, so like its card the page can be up
+  to an hour behind. Haven reads it again every 5 minutes while the page is on screen; the
+  line at the bottom says when. The battery's charge is live.
+- **On the TV:** the dots only move while the page is on screen.
 
 **Music:** turn it on in Settings > **Screens**. Nothing needs installing on Home Assistant.
 - **Where the songs come from:** Home Assistant's media folder, the same one its Media panel
@@ -612,7 +659,68 @@ Settings > Screens; if the screen you pick is hidden, the setting says so.
   Tags are read from the start of the file only (a Range request), never the whole folder.
   While music plays, a design update from Home Assistant waits until it stops.
 
-**Other settings:** wallpaper interval, wallpaper source (built-in, Home Assistant or both),
+### Online photos
+
+**Settings > Wallpapers** has three online choices next to the built-in and Home Assistant
+pictures, which stay as they are:
+
+- **Online: seasons and effects:** the photos follow whatever **Seasonal effects** shows:
+  snowy villages around Christmas, misty woods in a fog, blossoms in spring, the night sky
+  after dark, a sunset at golden hour. With nothing on, they follow the time of year.
+  Previewing an effect in Settings brings its photos too. Holidays and seasons come from the
+  date; matching the weather (rain, fog, snow) needs Home Assistant's weather.
+- **Online: nature:** landscapes, mountains, forests, lakes and coasts.
+- **Online: editors' picks:** Pexels' hand-picked feed, or Wikimedia Commons' featured
+  pictures without a key.
+
+Where they come from, under **Settings > Online photos**:
+
+- **Pexels**, with a free key from [pexels.com/api](https://www.pexels.com/api/). Either type
+  it once with the remote, or keep it in Home Assistant so you can paste it from a computer:
+  - With the package from step 3, the helper **Haven Pexels key** is already there. Otherwise
+    create one: **Settings > Devices & services > Helpers > Create helper > Text**, name
+    `Haven Pexels key` (the entity must be `input_text.haven_pexels_key`), maximum length
+    100, display mode **Password**.
+  - Paste the key into it. Haven picks it up the next time it connects to Home Assistant,
+    and follows any later change straight away. Settings shows *Pexels (key from Home
+    Assistant)*.
+  - A key typed on the TV wins over the one in Home Assistant. Clear it on the TV to use the
+    Home Assistant one again.
+- **Wikimedia Commons** featured pictures when no key is set. No sign-up needed.
+
+How it behaves:
+
+- The TV asks the service for a list of up to 40 photos (links and credits only) and keeps
+  it in memory. At each wallpaper change it downloads one photo at screen size. It crossfades
+  in only once it has fully arrived, so a slow connection never shows half a picture.
+- Nothing is saved on the TV. The list lives in memory, and the photo that fades out is
+  dropped. Like any browser, the TV keeps its own short-lived download cache, which clears
+  itself.
+- One request lasts 40 photos, so at one photo a minute that is about 40 requests a day.
+  Pexels allows 200 an hour.
+- Each photo is credited at the bottom left, for example *Photo: Ana Silva / Pexels*.
+  **Wallpaper names** turns the credits on and off, like the names of the other pictures.
+- Photos mostly about a person, and portrait-shaped ones, are skipped.
+- No internet, a refused key, or a used-up hour: Haven shows its own pictures and tries again
+  a few minutes later. The Yellow status page says why.
+- Home Assistant is not needed for any of this.
+
+### Screen saver
+
+**Settings > Screen saver:** Off (the default), or after 5, 10, 15 or 30 minutes without a key
+press.
+
+- Everything fades out except the wallpapers, the seasonal effects, the clock with the date,
+  and the wallpaper name or photo credit (if **Wallpaper names** is on). The wallpapers keep
+  changing at their usual pace, so it pairs well with [online photos](#online-photos).
+- Any key brings the screen back exactly as it was. That first key does nothing else, so OK
+  can't open an app by accident.
+- It only works while the wallpapers change (**Change wallpaper** is not **Never**).
+  Otherwise the row says so.
+- It never starts over Settings or another panel, a film or a camera. Music keeps playing
+  underneath.
+
+**Other settings:** wallpaper interval, screen saver, wallpaper source (built-in, Home Assistant, both or online),
 slow motion (off by default, it costs GPU), weather style, theme, 12 or 24-hour clock, app icons,
 wallpaper names, and the Home Assistant address.
 
@@ -641,6 +749,23 @@ Rules for `design.js`:
 - Call `Haven.ready()` once the screen is drawn. If it doesn't, the shell rolls the change
   back.
 
+**Themes:** `THEMES` in `design.js` is the whole theme system. Each entry is an id, a name,
+whether it is a dark or a light palette, and the CSS variables it overrides — Settings > Theme
+lists them, and `auto` picks `dark` at night and `light` by day. The base palettes stay in
+`style.css` (`#stage.theme-dark` / `#stage.theme-light`), so a theme is usually a dozen colours:
+
+```js
+{ id: 'warm', label: 'Warm', dark: true, vars: { '--fg': '#fff3e0', '--bar': '#ffb15c' } }
+```
+
+Anything painted with a literal colour in `style.css` ignores the picker, so give it a
+variable (`--wx`, `--bar`, …) instead when it belongs to the theme.
+
+Two variables change more than colour: `--r` scales every corner (`0` is square, `1` is the
+design's own radii — Night City uses `0`) and `--font` swaps the typeface. `"Haven Tomorrow"`
+is embedded in `style.css` (SIL Open Font License); add your own `@font-face` there and a theme
+can name it, since the TV has no fonts beyond Samsung One.
+
 Needs a reinstall: anything in `config.xml`, `shell-config.js` (address default, token),
 `index.html` and `shell/boot.js`. Copy your favourite design back into `app/design/` before
 reinstalling, so it becomes the new fallback.
@@ -650,6 +775,8 @@ reinstalling, so it becomes the new fallback.
 | Symptom | Fix |
 |---|---|
 | *Integration 'packages' not found* | `packages:` must be under `homeassistant:` in `configuration.yaml` |
+| No Energy page | Home Assistant has no Energy dashboard yet, or it's unticked in Settings > Screens |
+| Energy numbers lag behind | Home Assistant makes its energy statistics once an hour; the page shows the same as its card |
 | No Developer Tools in the sidebar | HA 2026.2+: Settings, bottom of the page, or Ctrl+K |
 | Developer Mode menu doesn't exist | It's hidden: Apps screen, then type 1 2 3 4 5 |
 | *sdb is not recognized* in PowerShell | Use `.\sdb`, or add `C:\tizen-studio\tools` to `$env:Path` |
@@ -690,6 +817,10 @@ reinstalling, so it becomes the new fallback.
 - Everything in `/config/www` can be fetched without logging in by anyone who can reach
   your HA, including from the internet if HA is exposed. Only the resized wallpapers and
   the design are there, never the token.
+- A Pexels key typed in Settings stays on that TV only. One kept in Home Assistant's helper
+  is read over the TV's logged-in connection and only held in memory on the TV. Neither is
+  in the repo or under `/config/www`. Like any helper, its value is in Home Assistant's
+  history.
 
 ## Try it on a computer
 
