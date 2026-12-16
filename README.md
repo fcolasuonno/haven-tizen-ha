@@ -65,8 +65,8 @@ the home screen.
 
 ## Features
 
-- **Pages:** Home, Controls, Weather, Cameras, Library (once you sign in to Jellyfin) and
-  Music (once you turn it on). Settings > **Screens** chooses which ones show and in what
+- **Pages:** Home, Controls, Weather, Cameras, Library (once you sign in to Jellyfin),
+  Music and Media (once you turn them on). Settings > **Screens** chooses which ones show and in what
   order, Home included. Haven opens on the first one, and Back leads there.
 - **Toolbar:** the bar at the top holds the Settings gear and a tab for each page. Press
   **Up** from the top of any page to reach it, Left / Right to go to another page (it slides
@@ -114,11 +114,14 @@ the home screen.
 - **Music:** an optional page that plays the songs in Home Assistant's media folder
   (`/media/Music`) on the TV: Play all, Shuffle, Repeat, folders, the cover and names from the
   MP3 tags, and Resume after the TV was off. It keeps playing while you move between pages, a
-  small player at the top left shows the song, and the remote's media keys work everywhere.
+  small player at the bottom left shows the song (in the screen saver too), and the remote's
+  media keys work everywhere.
 - **Energy:** today's energy distribution from Home Assistant's Energy dashboard, drawn like
   its own card: solar, grid, battery (with its charge), gas and water around your home, with
   dots running along every flow, faster where more energy went. It appears by itself once Home
   Assistant has an Energy dashboard.
+- **Media:** a gallery of Home Assistant's media folder: folders, photo thumbnails, photos
+  full screen with Left / Right, a slideshow and videos. See [Media](#media).
 - **Themes:** Default (dark), Light, Slate, Night City, Comic Book, Woodtype, Switch and
   Geocities 98, picked in Settings > Theme; a theme is one entry in a table, so adding your own
   is a dozen colours. A theme can also carry a typeface and draw its own chrome — the inked
@@ -195,7 +198,8 @@ ha/                             files for Home Assistant's /config
   www/haven/design/             the live design the TV loads
   www/haven/wallpapers/         filled by the sync script
   haven/haven_wallpapers.py     resizes your pictures and writes list.json
-  packages/haven.yaml           shell_command, sync automation, sync script
+  haven/haven_media_thumbs.py   thumbnails and TV-sized copies for the Media page
+  packages/haven.yaml           shell commands, sync automation, scripts, Pexels key helper
   examples/haven_open_on_power_on.yaml
 tools/
   serve.py                      fake Home Assistant for testing in a desktop browser
@@ -334,9 +338,16 @@ cameras, Library and Music all work. Copy them to Home Assistant to edit the des
 1. Copy the files from `ha/` into `/config`:
    - `ha/www/haven/` to `/config/www/haven/`
    - `ha/haven/haven_wallpapers.py` to `/config/haven/haven_wallpapers.py`
+   - `ha/haven/haven_media_thumbs.py` to `/config/haven/haven_media_thumbs.py` (for the
+     [Media](#media) page's thumbnails)
    - `ha/packages/haven.yaml` to `/config/packages/haven.yaml`
-2. In `haven.yaml`, change `/media/Pictures` to your picture folder. It is only read; the TV
-   gets resized copies without location data.
+2. In `haven.yaml`, change `/media/Pictures` to the folder of pictures you want as wallpapers.
+   It is only read; the TV gets resized copies without location data. Those copies are in
+   `/config/www`, which anyone who can reach your Home Assistant can open without logging in
+   (see [Security notes](#security-notes)), so don't point it at private photos. To keep only
+   the built-in wallpapers, point it at an empty folder of its own, such as `/media/Wallpapers`.
+   Private photos belong anywhere else in the media folder: the [Media](#media) page shows
+   them without making copies in `/config/www`.
 3. Make sure `configuration.yaml` loads packages. `packages:` must sit **under**
    `homeassistant:`; on its own at the top level you get *Integration 'packages' not
    found*.
@@ -406,6 +417,7 @@ it again to reinstall the app.
 | Back | Close a panel or camera; in a Music subfolder, go up; on any other page, go back to the first screen (Home, unless you changed it) |
 | Play / Pause, Stop, Fast-forward, Rewind | Music on any page: pause or play, stop, next song, previous song |
 | Yellow | Installed apps and status (design source, HA connection, camera player) |
+| Blue | Screen saver now (any key brings the screen back) |
 | Red, within 6 s of opening | Safe mode: the built-in design |
 
 On a remote without CH keys, Page Up / Page Down do the same (handy in a browser preview).
@@ -659,6 +671,63 @@ page appears in the toolbar. Nothing else needs installing.
   Tags are read from the start of the file only (a Range request), never the whole folder.
   While music plays, a design update from Home Assistant waits until it stops.
 
+### Media
+
+An optional page (tick **Media** in Settings > **Screens**) for browsing Home Assistant's media
+folder: *My media*, `/media` on Home Assistant OS, the **media** folder on the Samba share.
+It sits next to Library, which stays for Jellyfin.
+
+- **Folders and thumbnails:** folders first, then photos and videos, six to a row. OK on a
+  folder opens it; Back goes up one, and at the top Back leads to the first screen. Channel up
+  and down jump three rows. A folder of thousands stays quick: only the rows near the screen
+  are drawn.
+- **Full screen:** OK on a photo shows it as big as the screen allows. Left / Right go to the
+  previous / next photo or video in the folder, round the ends. The name, the position (12 / 80)
+  and the folder show for a few seconds after each move. Back returns to the grid, on the photo
+  you were looking at.
+- **Slideshow:** OK or Play on a photo, the **Slideshow** button at the top of the page, or Play
+  on a tile in the grid. OK or Play pauses it. Next to the button, four chips set it up (each
+  OK changes it; they're remembered):
+  - **3, 5, 10, 15 or 30 s** per photo (5 to start with)
+  - **In order** or **Shuffled**
+  - **Videos skipped** or **Videos play**: each video plays to the end, then the slideshow
+    carries on. A video the TV can't play is skipped.
+  - **Music pauses** or **Music plays on**: what a song from the Music page does while a video
+    plays (below).
+- **Videos** play in the same player as Library (Samsung's player: MP4 and MOV from phones,
+  H.264 and HEVC). OK on a video's card plays it; when it ends you're back on its card.
+- **Music** from the Music page keeps playing during a slideshow. While a video plays it pauses,
+  or with **Music plays on** it keeps going and the video is muted. Muted videos play in the
+  TV's browser player (Samsung's own player can only mute the whole TV). A video that only
+  Samsung's player can open gets its sound and the music pauses for it. A TV that can't keep a
+  song going under a video is noticed after a few seconds: Haven says so and pauses the music
+  for videos until it's restarted.
+- The TV's own screen saver and Haven's stay away while a photo or the slideshow is on screen.
+
+**Thumbnails.** Home Assistant has none for the media folder, so the Haven package makes them
+(`haven_media_thumbs.py`, part of the Home Assistant files in setup step 3):
+
+- Opening a folder asks Home Assistant to make the thumbnails it's missing for that folder
+  only (`shell_command.haven_media_folder`), plus a copy of each photo at most 1920 x 1080 for
+  full screen. Folders you never open, camera recordings say, are left alone. Thumbnails come
+  first, so tiles fill in quickly; Home Assistant ends a run after 50 seconds, and Haven asks
+  again straight away until the folder is done.
+- Phone photos are turned the right way up, and location data is not copied. The originals
+  are never changed.
+- They're kept in `/media/.haven`, which Home Assistant's media browser hides. A copy whose
+  original is gone is removed the next time its folder is opened. They take tens of kilobytes
+  per thumbnail and a few hundred per full-screen copy, so roughly a tenth of the photos'
+  own size.
+- To prepare everything ahead: run the script **Haven: make all media thumbnails**
+  (Settings > Automations & scenes > Scripts) a few times; each run works for 50 seconds and
+  continues where the last stopped.
+- Without the package, the TV makes thumbnails itself, one photo at a time, and keeps them
+  only while Haven runs. Slower, and videos show an icon instead of a frame.
+
+Formats: JPEG, PNG, WebP, GIF and BMP photos; MP4, MOV, MKV, WebM and other videos the TV's
+player knows. iPhone HEIC photos don't show (the TV can't open them); save them as JPEG
+(iPhone: Settings > Camera > Formats > Most Compatible).
+
 ### Online photos
 
 **Settings > Wallpapers** has three online choices next to the built-in and Home Assistant
@@ -708,15 +777,17 @@ How it behaves:
 ### Screen saver
 
 **Settings > Screen saver:** Off (the default), or after 5, 10, 15 or 30 minutes without a key
-press.
+press. **Blue** on the remote starts it straight away from any screen, whatever this setting
+says (B in a desktop browser).
 
 - Everything fades out except the wallpapers, the seasonal effects, the clock with the date,
-  and the wallpaper name or photo credit (if **Wallpaper names** is on). The wallpapers keep
+  the wallpaper name or photo credit (if **Wallpaper names** is on) and, while music plays,
+  the small player at the bottom left. The wallpapers keep
   changing at their usual pace, so it pairs well with [online photos](#online-photos).
 - Any key brings the screen back exactly as it was. That first key does nothing else, so OK
   can't open an app by accident.
-- It only works while the wallpapers change (**Change wallpaper** is not **Never**).
-  Otherwise the row says so.
+- Starting by itself needs changing wallpapers (**Change wallpaper** is not **Never**);
+  otherwise the row says so. Blue starts it anyway, with the wallpaper standing still.
 - It never starts over Settings or another panel, a film or a camera. Music keeps playing
   underneath.
 
@@ -794,6 +865,8 @@ reinstalling, so it becomes the new fallback.
 | Jellyfin: Quick Connect "turned off on this server" | Jellyfin Dashboard > Quick Connect > enable, or sign in with a password |
 | No Library page | Sign in under Settings > Jellyfin, and check Library is ticked in Settings > Screens |
 | No Music page | Tick Music in Settings > Screens |
+| No Media page | Tick Media in Settings > Screens |
+| Media thumbnails stay empty (icons only) | Copy `haven_media_thumbs.py` to `/config/haven/` and the updated `haven.yaml` to `/config/packages/`, restart Home Assistant. Yellow on the remote: the Media line says where thumbnails come from |
 | Music: "No songs in Music yet" | Copy the songs into `/media/Music` (the `media` folder on the Samba share), or pick the folder in Settings > Music folder |
 | Music: a song is greyed out or skipped | The TV can't play that format (Yellow panel lists what it can), or the file was moved |
 | Library: a title says it needs video conversion | The TV can't play that video format; allow *Audio and video* in Settings > Jellyfin, or use a server with a GPU |
@@ -817,6 +890,10 @@ reinstalling, so it becomes the new fallback.
 - Everything in `/config/www` can be fetched without logging in by anyone who can reach
   your HA, including from the internet if HA is exposed. Only the resized wallpapers and
   the design are there, never the token.
+- The Media page uses the TV's logged-in Home Assistant connection: Home Assistant hands the
+  TV a link per file, signed and valid for 24 hours. The thumbnails in `/media/.haven` are as
+  private as the media folder itself, nothing goes to `/config/www`, and the TV keeps no
+  photos once Haven closes.
 - A Pexels key typed in Settings stays on that TV only. One kept in Home Assistant's helper
   is read over the TV's logged-in connection and only held in memory on the TV. Neither is
   in the repo or under `/config/www`. Like any helper, its value is in Home Assistant's
