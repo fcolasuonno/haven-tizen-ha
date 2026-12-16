@@ -1224,7 +1224,7 @@
                      subs: vp.subs ? vp.subs.length : 0, engine: vp.engine ? vp.engine.name : null, osd: vp.osd };
         },
         vtt: function (t) { return vpParseVtt(t); },
-        detail: function (id) { return jfItem(id).then(function (it) { if (page === P_LIB) { libOpenDetail(it); } return !!lib.detail; }); }
+        detail: function (id) { return jfItem(id).then(function (it) { if (page === P_LIB || page === P_TV) { libOpenDetail(libForPage(page), it); } return !!libForPage(page).detail; }); }
     };
 
     // ------------------------------------------------------------------ seasonal effects
@@ -2500,7 +2500,7 @@
 
     // A page's number is its identity (and its place in #pages); ORDER is what's shown, left to right
     // (Settings > Screens). Home is always there and always first.
-    var PAGE_NAMES = ['Home', 'Controls', 'Weather', 'Cameras', 'Library', 'Music', 'Energy', 'Media', 'TV Series'];
+    var PAGE_NAMES = ['Home', 'Controls', 'Weather', 'Cameras', 'Movies', 'Music', 'Energy', 'Media', 'Series'];
     var PAGE_KEYS = ['home', 'controls', 'weather', 'cameras', 'library', 'music', 'energy', 'media', 'series'];
     var P_HOME = 0, P_CTL = 1, P_WX = 2, P_CAM = 3;
     var ORDER = [0, 1, 2, 3];
@@ -2784,7 +2784,7 @@
             else if (k !== KEY.DOWN) { return false; }
             return true;
         }
-        if (page === P_LIB) { return onLibKey(k); }
+        if (page === P_LIB || page === P_TV) { return onLibKey(libForPage(page), k); }
         if (page === P_MUS) { return onMusKey(k); }
         if (page === P_MED) { return onMedKey(k); }
         if (page === 0 && s.indexOf('sen:') === 0) {
