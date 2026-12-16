@@ -382,8 +382,9 @@
 /* Flex and margins only (no grid or gap on Tizen 4); the poster grid is absolutely positioned. */
 
 #pageLibrary { left: 7680px; }       /* 5th page, only while signed in to Jellyfin */
+#pageSeries { left: 15360px; }       /* 9th page, TV series only */
 
-#libArea {
+#libArea , #tvArea {
     position: absolute;
     left: 70px;                      /* clip edge 40px left of the cards, so a focused card's zoom and ring fit */
     right: 0;
@@ -392,11 +393,11 @@
     overflow: hidden;
 }
 
-#libArea.fade-t { -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 92%, transparent 100%); }
+#libArea.fade-t , #tvArea.fade-t { -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 92%, transparent 100%); }
 
-#libTrack { position: absolute; left: 40px; right: 0; top: 0; transition: transform 0.25s ease-out; will-change: transform; }
+#libTrack , #tvTrack { position: absolute; left: 40px; right: 0; top: 0; transition: transform 0.25s ease-out; will-change: transform; }
 
-#libArea h3 {
+#libArea h3 , #tvArea h3 {
     margin: 0 0 16px 4px;
     font-size: 22px;
     font-weight: 600;
@@ -405,11 +406,11 @@
     color: var(--fg-dim);
 }
 
-#libArea h3 span { margin-left: 12px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+#libArea h3 span , #tvArea h3 span { margin-left: 12px; text-transform: none; letter-spacing: 0; font-weight: 400; }
 
-.lrow, .lall, #libGrid { position: absolute; left: 0; right: 0; }
+.lrow, .lall, #libGrid , #tvGrid { position: absolute; left: 0; right: 0; }
 .lrow { left: -40px; padding-left: 40px; height: 351px; overflow: hidden; }
-#libRA { height: 426px; }
+#libRA , #tvRA { height: 426px; }
 .lstrip { display: flex; transition: transform 0.25s ease-out; will-change: transform; }
 
 .lcard { width: 200px; margin-right: 22px; flex: none; }
@@ -446,8 +447,8 @@
 }
 .lcard .noart { position: absolute; left: 14px; right: 14px; bottom: 18px; font-size: 22px; font-weight: 600; text-align: center; }
 
-#libGrid { height: 1px; }
-#libGrid .lcard { position: absolute; }
+#libGrid , #tvGrid { height: 1px; }
+#libGrid .lcard , #tvGrid .lcard { position: absolute; }
 .lnone { font-size: 24px; color: var(--fg-dim); padding: 20px 4px; }
 
 .lchips { display: flex; }
@@ -465,7 +466,7 @@
 .lchip.focused { background: var(--focus-bg); color: var(--focus-fg); border-color: var(--focus-bg); }
 
 /* A to Z rail, shown while moving through the grid */
-#libRail {
+#libRail , #tvRail {
     position: absolute;
     right: 40px;
     top: 20px;
@@ -478,15 +479,15 @@
     font-size: 17px;
     color: var(--fg-dim);
 }
-#libRail.show { display: flex; }
-#libRail i { font-style: normal; width: 32px; height: 26px; line-height: 26px; text-align: center; border-radius: calc(13px * var(--r)); }
-#libRail i.on { background: var(--focus-bg); color: var(--focus-fg); font-weight: 700; }
+#libRail.show , #tvRail.show { display: flex; }
+#libRail i , #tvRail i { font-style: normal; width: 32px; height: 26px; line-height: 26px; text-align: center; border-radius: calc(13px * var(--r)); }
+#libRail i.on , #tvRail i.on { background: var(--focus-bg); color: var(--focus-fg); font-weight: 700; }
 
 /* details view, over the Library page */
-#libDetail { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; z-index: 1; }
-#libDetail.open { display: block; }
-#libDetail .dback { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #05080e center / cover no-repeat; }
-#libDetail .dshade {
+#libDetail , #tvDetail { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; z-index: 1; }
+#libDetail.open , #tvDetail.open { display: block; }
+#libDetail .dback , #tvDetail .dback { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #05080e center / cover no-repeat; }
+#libDetail .dshade , #tvDetail .dshade {
     position: absolute;
     left: 0;
     top: 0;
@@ -495,14 +496,14 @@
     background: linear-gradient(to right, rgba(5, 8, 14, 0.94) 0%, rgba(5, 8, 14, 0.86) 38%, rgba(5, 8, 14, 0.2) 75%),
                 linear-gradient(to top, rgba(5, 8, 14, 0.9) 0%, rgba(5, 8, 14, 0) 40%);
 }
-#libDetail .det { position: absolute; left: 110px; top: 160px; width: 1100px; color: #fff; }
-#libDetail h1 { margin: 0; font-size: 72px; font-weight: 700; letter-spacing: -1px; line-height: 1.05; }
-#libDetail .meta { display: flex; flex-wrap: wrap; align-items: center; margin-top: 16px; font-size: 25px; color: rgba(255, 255, 255, 0.7); }
-#libDetail .meta span { margin-right: 22px; }
-#libDetail .meta .rate { margin: 0; padding: 0 8px; font-size: 20px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: calc(6px * var(--r)); }
-#libDetail .meta .rstar { margin: 0; color: #ffd27a; }     /* not .star: that's the effects' twinkling star */
-#libDetail .genres { margin-top: 12px; font-size: 23px; color: rgba(255, 255, 255, 0.7); }
-#libDetail .ov {
+#libDetail .det , #tvDetail .det { position: absolute; left: 110px; top: 160px; width: 1100px; color: #fff; }
+#libDetail h1 , #tvDetail h1 { margin: 0; font-size: 72px; font-weight: 700; letter-spacing: -1px; line-height: 1.05; }
+#libDetail .meta , #tvDetail .meta { display: flex; flex-wrap: wrap; align-items: center; margin-top: 16px; font-size: 25px; color: rgba(255, 255, 255, 0.7); }
+#libDetail .meta span , #tvDetail .meta span { margin-right: 22px; }
+#libDetail .meta .rate , #tvDetail .meta .rate { margin: 0; padding: 0 8px; font-size: 20px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: calc(6px * var(--r)); }
+#libDetail .meta .rstar , #tvDetail .meta .rstar { margin: 0; color: #ffd27a; }     /* not .star: that's the effects' twinkling star */
+#libDetail .genres , #tvDetail .genres { margin-top: 12px; font-size: 23px; color: rgba(255, 255, 255, 0.7); }
+#libDetail .ov , #tvDetail .ov {
     max-width: 920px;
     max-height: 152px;
     overflow: hidden;
@@ -511,8 +512,8 @@
     line-height: 1.45;
     color: rgba(255, 255, 255, 0.88);
 }
-#libDetail .badges { display: flex; flex-wrap: wrap; margin-top: 22px; }
-#libDetail .badge {
+#libDetail .badges , #tvDetail .badges { display: flex; flex-wrap: wrap; margin-top: 22px; }
+#libDetail .badge , #tvDetail .badge {
     margin: 0 10px 10px 0;
     padding: 6px 12px;
     font-size: 18px;
@@ -521,11 +522,11 @@
     border-radius: calc(8px * var(--r));
     background: rgba(255, 255, 255, 0.14);
 }
-#libDetail .badge.ok { background: rgba(120, 220, 140, 0.18); color: #9be8ac; }
-#libDetail .badge.warn { background: rgba(255, 170, 90, 0.2); color: #ffc58f; }
-#libDetail .dwarn { max-width: 900px; font-size: 21px; color: #ffc58f; }
-#libDetail .btns { display: flex; margin-top: 26px; }
-#libDetail .btn {
+#libDetail .badge.ok , #tvDetail .badge.ok { background: rgba(120, 220, 140, 0.18); color: #9be8ac; }
+#libDetail .badge.warn , #tvDetail .badge.warn { background: rgba(255, 170, 90, 0.2); color: #ffc58f; }
+#libDetail .dwarn , #tvDetail .dwarn { max-width: 900px; font-size: 21px; color: #ffc58f; }
+#libDetail .btns , #tvDetail .btns { display: flex; margin-top: 26px; }
+#libDetail .btn , #tvDetail .btn {
     display: flex;
     align-items: center;
     margin-right: 16px;
@@ -538,14 +539,14 @@
     border: 2px solid rgba(255, 255, 255, 0.12);
     transition: transform 0.15s ease-out;
 }
-#libDetail .btn.focused { background: #fff; color: #111; border-color: #fff; transform: scale(1.05); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
-#libDetail .btn .ic { margin-right: 12px; font-size: 22px; }
-#libDetail .btn small { margin-left: 10px; font-size: 21px; font-weight: 400; opacity: 0.7; }
-#libDetail .resbar { width: 340px; height: 6px; margin-top: 14px; border-radius: calc(3px * var(--r)); background: rgba(255, 255, 255, 0.25); }
-#libDetail .resbar b { display: block; height: 100%; border-radius: calc(3px * var(--r)); background: var(--bar); }
-#libDetail .dsim { position: absolute; left: 70px; right: 0; bottom: 70px; overflow: hidden; }
-#libDetail .dsim h3 { margin: 0 0 14px 44px; font-size: 22px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); }
-#libDetail .dsim .lstrip { padding: 10px 0 10px 40px; }
+#libDetail .btn.focused , #tvDetail .btn.focused { background: #fff; color: #111; border-color: #fff; transform: scale(1.05); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+#libDetail .btn .ic , #tvDetail .btn .ic { margin-right: 12px; font-size: 22px; }
+#libDetail .btn small , #tvDetail .btn small { margin-left: 10px; font-size: 21px; font-weight: 400; opacity: 0.7; }
+#libDetail .resbar , #tvDetail .resbar { width: 340px; height: 6px; margin-top: 14px; border-radius: calc(3px * var(--r)); background: rgba(255, 255, 255, 0.25); }
+#libDetail .resbar b , #tvDetail .resbar b { display: block; height: 100%; border-radius: calc(3px * var(--r)); background: var(--bar); }
+#libDetail .dsim , #tvDetail .dsim { position: absolute; left: 70px; right: 0; bottom: 70px; overflow: hidden; }
+#libDetail .dsim h3 , #tvDetail .dsim h3 { margin: 0 0 14px 44px; font-size: 22px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); }
+#libDetail .dsim .lstrip , #tvDetail .dsim .lstrip { padding: 10px 0 10px 40px; }
 
 /* ---------------------------------------------------------- seasonal effects */
 
@@ -2263,7 +2264,7 @@ html.saver #saverCap { display: block; animation: saverIn 1.2s ease; }
 #musMini .mb i { display: block; width: 0; height: 100%; background: var(--music); }
 html.musmini #caption,
 html.musmini #saverCap { bottom: 84px; }
-html.musmini #libArea { height: 830px; }
+html.musmini #libArea , html.musmini #tvArea { height: 830px; }
 
 /* ---------------------------------------------------------- toast */
 
@@ -2333,7 +2334,7 @@ html.musmini #libArea { height: 830px; }
 #stage.wt .edge,
 #stage.wt #tabs,
 #stage.wt .panel,
-#stage.wt #libDetail .btn,
+#stage.wt #libDetail .btn, #stage.wt #tvDetail .btn,
 #stage.wt #toast {
     box-sizing: border-box;
     border-width: 3px;
@@ -2345,7 +2346,7 @@ html.musmini #libArea { height: 830px; }
 /* On the accent fill the design drops the border colour to the fill; the ink line stays. */
 #stage.wt .wday.focused,
 #stage.wt .camtile.focused { border-color: var(--card-border); }
-#stage.wt #libDetail .btn { background: var(--card-bg); }
+#stage.wt #libDetail .btn , #stage.wt #tvDetail .btn { background: var(--card-bg); }
 #stage.wt .lchip.on { color: var(--chip-on-fg); background: var(--chip-on-bg); border-color: var(--chip-on-bg); }
 #stage.wt #toast { border-color: var(--toast-fg); }
 
@@ -2358,9 +2359,9 @@ html.musmini #libArea { height: 830px; }
 #stage.wt .camtile.focused { box-shadow: 0 0 0 4px var(--focus-bg), 8px 8px 0 rgba(0, 0, 0, 0.85); }
 #stage.wt .tile.focused .face { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.85); }
 #stage.wt .lchip.focused,
-#stage.wt #libDetail .btn.focused { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.85); }
+#stage.wt #libDetail .btn.focused , #stage.wt #tvDetail .btn.focused { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.85); }
 /* The focused button is the accent fill (its own rule paints white); keep the ink text legible. */
-#stage.wt #libDetail .btn.focused { background: var(--focus-bg); color: var(--focus-fg); border-color: var(--focus-bg); }
+#stage.wt #libDetail .btn.focused , #stage.wt #tvDetail .btn.focused { background: var(--focus-bg); color: var(--focus-fg); border-color: var(--focus-bg); }
 
 /* Focused card type is black on the accent fill; keep its small print nearer the ink. */
 #stage.wt .wday.focused .dd,
@@ -2384,7 +2385,7 @@ html.musmini #libArea { height: 830px; }
 #stage.cb .edge,
 #stage.cb #tabs,
 #stage.cb .panel,
-#stage.cb #libDetail .btn,
+#stage.cb #libDetail .btn, #stage.cb #tvDetail .btn,
 #stage.cb #toast {
     box-sizing: border-box;
     border-width: 4px;
@@ -2392,13 +2393,13 @@ html.musmini #libArea { height: 830px; }
     box-shadow: 6px 6px 0 #101014;
 }
 
-#stage.cb #libDetail .btn { background: var(--card-bg); color: var(--fg); }
+#stage.cb #libDetail .btn , #stage.cb #tvDetail .btn { background: var(--card-bg); color: var(--fg); }
 #stage.cb .lchip.on { color: var(--chip-on-fg); background: var(--chip-on-bg); border-color: #101014; }
 #stage.cb #toast { border-color: #101014; }
 
 /* Panel headings take the lettering of a title box. */
 #stage.cb .panel h2,
-#stage.cb #libDetail h1,
+#stage.cb #libDetail h1, #stage.cb #tvDetail h1,
 #stage.cb h3 { font-family: "Haven Comic", "SamsungOne", sans-serif; font-weight: 400; letter-spacing: 2px; }
 
 /* Focus is an ink ring round a yellow fill. The dock tile scales 1.12 into a 13 px gap,
@@ -2410,13 +2411,13 @@ html.musmini #libArea { height: 830px; }
 #stage.cb .camtile.focused { box-shadow: 0 0 0 4px #101014, 8px 8px 0 #101014; }
 #stage.cb .tile.focused .face { box-shadow: 4px 4px 0 #101014; }
 #stage.cb .lchip.focused,
-#stage.cb #libDetail .btn.focused { box-shadow: 4px 4px 0 #101014; }
+#stage.cb #libDetail .btn.focused , #stage.cb #tvDetail .btn.focused { box-shadow: 4px 4px 0 #101014; }
 
 /* The design paints the focused card's border in the accent colour; on paper the ink stays. */
 #stage.cb .wday.focused,
 #stage.cb .camtile.focused,
 #stage.cb .tile.focused .face { border-color: #101014; }
-#stage.cb #libDetail .btn.focused { background: var(--focus-bg); color: var(--focus-fg); border-color: #101014; }
+#stage.cb #libDetail .btn.focused , #stage.cb #tvDetail .btn.focused { background: var(--focus-bg); color: var(--focus-fg); border-color: #101014; }
 #stage.cb .wday.focused .dd,
 #stage.cb .wday.focused .lo,
 #stage.cb .wday.focused .wind { opacity: 1; }
@@ -2440,7 +2441,7 @@ html.musmini #libArea { height: 830px; }
 #stage.sw .tile .face,
 #stage.sw .edge,
 #stage.sw .panel,
-#stage.sw #libDetail .btn,
+#stage.sw #libDetail .btn, #stage.sw #tvDetail .btn,
 #stage.sw #toast {
     box-sizing: border-box;
     border-width: 1px;
@@ -2463,14 +2464,14 @@ html.musmini #libArea { height: 830px; }
 #stage.sw .tile.focused .face { box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #0ab9e6, 0 10px 24px rgba(0, 0, 0, 0.28); }
 #stage.sw #settingsRows li.focused { box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #0ab9e6, 0 6px 16px rgba(0, 0, 0, 0.18); }
 #stage.sw .lchip.focused,
-#stage.sw #libDetail .btn.focused { box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #0ab9e6, 0 6px 16px rgba(0, 0, 0, 0.18); }
+#stage.sw #libDetail .btn.focused , #stage.sw #tvDetail .btn.focused { box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #0ab9e6, 0 6px 16px rgba(0, 0, 0, 0.18); }
 
 /* The design paints a focused card's border in the accent colour; Horizon keeps the hairline. */
 #stage.sw .wday.focused,
 #stage.sw .camtile.focused,
 #stage.sw .tile.focused .face { border-color: #dcdcdc; }
-#stage.sw #libDetail .btn { background: var(--card-bg); color: var(--fg); }
-#stage.sw #libDetail .btn.focused { background: var(--panel-soft); color: var(--panel-fg); border-color: #dcdcdc; }
+#stage.sw #libDetail .btn , #stage.sw #tvDetail .btn { background: var(--card-bg); color: var(--fg); }
+#stage.sw #libDetail .btn.focused , #stage.sw #tvDetail .btn.focused { background: var(--panel-soft); color: var(--panel-fg); border-color: #dcdcdc; }
 #stage.sw .wday.focused .dd,
 #stage.sw .wday.focused .lo,
 #stage.sw .wday.focused .wind { opacity: 1; }
@@ -2497,7 +2498,7 @@ html.musmini #libArea { height: 830px; }
 #stage.gc .edge,
 #stage.gc #tabs,
 #stage.gc .panel,
-#stage.gc #libDetail .btn,
+#stage.gc #libDetail .btn, #stage.gc #tvDetail .btn,
 #stage.gc #toast {
     box-sizing: border-box;
     border-width: 3px;
@@ -2513,7 +2514,7 @@ html.musmini #libArea { height: 830px; }
 
 /* Blocky 1998 headings in yellow, with a neon bloom. */
 #stage.gc .panel h2,
-#stage.gc #libDetail h1,
+#stage.gc #libDetail h1, #stage.gc #tvDetail h1,
 #stage.gc h3 { color: #ffff33; letter-spacing: 1px; text-shadow: 0 0 12px rgba(255, 255, 0, 0.75); }
 
 /* Focus burns yellow, ringed and glowing. */
@@ -2524,13 +2525,13 @@ html.musmini #libArea { height: 830px; }
 #stage.gc .camtile.focused { box-shadow: 0 0 0 3px #ffff00, 0 0 26px rgba(255, 255, 0, 0.65); }
 #stage.gc .tile.focused .face { box-shadow: 0 0 0 3px #ffff00, 0 0 16px rgba(255, 255, 0, 0.35); }
 #stage.gc .lchip.focused,
-#stage.gc #libDetail .btn.focused { box-shadow: 0 0 0 3px #ffff00, 0 0 18px rgba(255, 255, 0, 0.55); }
+#stage.gc #libDetail .btn.focused , #stage.gc #tvDetail .btn.focused { box-shadow: 0 0 0 3px #ffff00, 0 0 18px rgba(255, 255, 0, 0.55); }
 
 #stage.gc .wday.focused,
 #stage.gc .camtile.focused,
 #stage.gc .tile.focused .face { border-color: #ffff00; }
-#stage.gc #libDetail .btn { background: var(--card-bg); color: var(--fg); }
-#stage.gc #libDetail .btn.focused { background: var(--focus-bg); color: var(--focus-fg); border-color: #ffff00; }
+#stage.gc #libDetail .btn , #stage.gc #tvDetail .btn { background: var(--card-bg); color: var(--fg); }
+#stage.gc #libDetail .btn.focused , #stage.gc #tvDetail .btn.focused { background: var(--focus-bg); color: var(--focus-fg); border-color: #ffff00; }
 #stage.gc .lchip.on { border-color: #ffff00; }
 #stage.gc .wday.focused .dd,
 #stage.gc .wday.focused .lo,

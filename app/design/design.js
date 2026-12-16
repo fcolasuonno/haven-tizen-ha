@@ -303,6 +303,7 @@
                 '<section class="page" id="pageMusic"><section id="musArea"></section></section>' +
                 '<section class="page" id="pageEnergy"><section id="enArea"></section></section>' +
                 '<section class="page" id="pageMedia"><section id="medArea"></section></section>' +
+                '<section class="page" id="pageSeries"><section id="tvArea"></section><section id="tvDetail"></section></section>' +
             '</div>' +
             '<div id="tabs"></div>' +
             '<div id="saverCap"></div>' +
@@ -2499,15 +2500,15 @@
 
     // A page's number is its identity (and its place in #pages); ORDER is what's shown, left to right
     // (Settings > Screens). Home is always there and always first.
-    var PAGE_NAMES = ['Home', 'Controls', 'Weather', 'Cameras', 'Library', 'Music', 'Energy', 'Media'];
-    var PAGE_KEYS = ['home', 'controls', 'weather', 'cameras', 'library', 'music', 'energy', 'media'];
+    var PAGE_NAMES = ['Home', 'Controls', 'Weather', 'Cameras', 'Library', 'Music', 'Energy', 'Media', 'TV Series'];
+    var PAGE_KEYS = ['home', 'controls', 'weather', 'cameras', 'library', 'music', 'energy', 'media', 'series'];
     var P_HOME = 0, P_CTL = 1, P_WX = 2, P_CAM = 3;
     var ORDER = [0, 1, 2, 3];
     var tabFocus = null;      // the toolbar at the top has the focus: 0 = the gear, 1.. = ORDER[n - 1]
     var tabsSig = '';
     var page = 0;
-    var sel = ['dock', null, null, null, null, null, null, null];   // focus per page: 'dock', 'edge:l', 'edge:r', 'eid:<id>', 'cam:<id>', 'day:<n>', 'lib', 'mus', 'med'
-    var selBeforeEdge = [null, null, null, null, null, null, null, null];
+    var sel = ['dock', null, null, null, null, null, null, null, null];   // focus per page: 'dock', 'edge:l', 'edge:r', 'eid:<id>', 'cam:<id>', 'day:<n>', 'lib', 'mus', 'med', 'tv'
+    var selBeforeEdge = [null, null, null, null, null, null, null, null, null];
     var pageTimer = null;
 
     function pos(p) { return ORDER.indexOf(p); }
@@ -2526,9 +2527,9 @@
 
     function screenOn(p) { return (cfg.screensOff || []).indexOf(PAGE_KEYS[p]) < 0; }
 
-    // A screen that's ticked and can show now (Library needs a Jellyfin sign-in).
+    // A screen that's ticked and can show now (Library and TV Series need a Jellyfin sign-in).
     function screenShows(p, off) {
-        return (off || cfg.screensOff || []).indexOf(PAGE_KEYS[p]) < 0 && (p !== P_LIB || jfSignedIn()) && (p !== P_EN || en.known);
+        return (off || cfg.screensOff || []).indexOf(PAGE_KEYS[p]) < 0 && ((p !== P_LIB && p !== P_TV) || jfSignedIn()) && (p !== P_EN || en.known);
     }
 
     function computeOrder() {
@@ -2583,7 +2584,8 @@
         renderWidgets();
         refreshCamStills();
         updateFx();
-        if (p === P_LIB) { libLoad(false); }
+        if (p === P_LIB) { libLoad(lib, false); }
+        if (p === P_TV) { libLoad(tv, false); }
         if (p === P_MUS) { musLoad(false); }
         if (p === P_MED) { medLoad(false); }
         if (p === P_EN) { enLoad(false); }
@@ -2628,7 +2630,7 @@
     // Can Down / OK from the toolbar land on something on this page?
     function pageCanFocus(p) {
         if (p === P_HOME) { return dockTileCount() > 0 || sensorsFocusable(); }
-        if (p === P_LIB) { return !!lib.loadedAt; }
+        if (p === P_LIB || p === P_TV) { return !!libForPage(p).loadedAt; }
         if (p === P_MUS) { return musHasFocus(); }
         if (p === P_MED) { return medHasFocus(); }
         return itemsOf(p).length > 0;
@@ -2641,8 +2643,8 @@
         if (p === P_HOME) {
             if (sel[0] === 'dock' && !dockTileCount()) { sel[0] = 'dock'; senEnter(); return; }
             if (String(sel[0]).indexOf('sen:') === 0 && !itemByKey(0, sel[0])) { sel[0] = 'dock'; }
-        } else if (p === P_LIB) {
-            sel[p] = 'lib';
+        } else if (p === P_LIB || p === P_TV) {
+            sel[p] = libForPage(p).px;
         } else if (p === P_MUS) {
             sel[p] = 'mus';
         } else if (p === P_MED) {
@@ -2685,7 +2687,7 @@
     // Focusable items of a page, in the page's own coordinates (unaffected by scrolling).
     function itemsOf(p) {
         var out = [];
-        if (p === P_LIB) { return lib.loadedAt ? [{ key: 'lib', el: $('libArea'), x: 0, y: 0, w: 1, h: 1 }] : []; }
+        if (p === P_LIB || p === P_TV) { var st = libForPage(p); return st.loadedAt ? [{ key: st.px, el: $(st.px + 'Area'), x: 0, y: 0, w: 1, h: 1 }] : []; }
         if (p === P_MUS) { return musHasFocus() ? [{ key: 'mus', el: $('musArea'), x: 0, y: 0, w: 1, h: 1 }] : []; }
         if (p === P_MED) { return medHasFocus() ? [{ key: 'med', el: $('medArea'), x: 0, y: 0, w: 1, h: 1 }] : []; }
         var nodes = p === P_CTL ? document.querySelectorAll('#ctlTrack .ctl') : p === P_CAM ? document.querySelectorAll('#camArea .camtile')
@@ -2722,7 +2724,8 @@
         if (page === P_HOME) { scrollSensors(); }
         if (page === 1) { scrollControls(); if (s) { maybeDimHint(); } }
         if (page === P_WX) { wxFollowFocus(); }
-        libApplyFocus();
+        libApplyFocus(lib);
+        libApplyFocus(tv);
         musApplyFocus();
         medApplyFocus();
     }
@@ -2834,7 +2837,7 @@
         renderWeather(stale);
         // arrived (at start-up, say) while the page had nothing to focus, so the focus went to the
         // arrow at the side: its first item, now that it has one
-        if (page !== P_HOME && page !== P_LIB && page !== P_MUS && page !== P_MED && String(sel[page] || '').indexOf('edge:') === 0 && !selBeforeEdge[page]) {
+        if (page !== P_HOME && page !== P_LIB && page !== P_TV && page !== P_MUS && page !== P_MED && String(sel[page] || '').indexOf('edge:') === 0 && !selBeforeEdge[page]) {
             var first = itemsOf(page)[0];
             if (first) { sel[page] = first.key; unpark(); }
         }
@@ -3332,7 +3335,7 @@
     // on the TV's memory) and fetches 60 titles at a time. Posters are requested at exactly the
     // size drawn. OK opens the details view; playing comes with the player.
 
-    var P_LIB = 4;
+    var P_LIB = 4, P_TV = 8;
     var LIB_COLS = 7, LIB_CELL_W = 222, LIB_CELL_H = 388, LIB_WIDE_W = 422, LIB_PAGE = 60;
     var LIB_AREA_H = 870, LIB_STRIP_W = 1770;
     // 40 px shorter while the music indicator shows in the bottom-left corner (see style.css)
@@ -3346,115 +3349,125 @@
     var LIB_ROW_H = 351, LIB_ROW_RA_H = 426;
     var LIB_SORTS = [['name', 'A to Z'], ['added', 'Recently added'], ['year', 'Year'], ['unwatched', 'Unwatched']];
     var LIB_TYPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']];   // the filter chips at the top
-    var lib = { loadedAt: 0, loading: false, error: '', cw: [], ra: [], all: [], total: -1, sort: 'name', type: 'all', pages: {},
-                row: 0, col: 0, scrollY: 0, stripX: { cw: 0, ra: 0 }, wantX: 0, layout: null, gen: 0, detail: null };
+    function makeLib(p, px, fixedType) {
+        return { p: p, px: px, fixedType: fixedType || null, loadedAt: 0, loading: false, error: '', cw: [], ra: [], all: [],
+                 total: -1, sort: 'name', type: fixedType || 'all', pages: {}, row: 0, col: 0, scrollY: 0,
+                 stripX: { cw: 0, ra: 0 }, wantX: 0, layout: null, gen: 0, detail: null };
+    }
+    var lib = makeLib(P_LIB, 'lib', null);
+    var tv = makeLib(P_TV, 'tv', 'series');
+    function libForPage(p) { return p === P_TV ? tv : lib; }
+    function curLib() { return libForPage(page); }
 
     // Called when the Jellyfin session or Settings > Screens changes: the pages are laid out again,
-    // and a Library that went away forgets what it had loaded.
+    // and a Library or TV Series screen that went away forgets what it had loaded.
     function libPagesUpdate() {
-        var had = pos(P_LIB) >= 0;
+        var had = {};
+        each([lib, tv], function (st) { had[st.px] = pos(st.p) >= 0; });
         pagesUpdate();
-        var has = pos(P_LIB) >= 0;
-        if (had && !has) {
-            lib.loadedAt = 0;
-            lib.all = []; lib.cw = []; lib.ra = []; lib.total = -1; lib.pages = {}; lib.detail = null;
-            libRenderDetail();
-        } else if (!had && has) {
-            sel[P_LIB] = null;
-            selBeforeEdge[P_LIB] = null;
-        }
+        each([lib, tv], function (st) {
+            var has = pos(st.p) >= 0;
+            if (had[st.px] && !has) {
+                st.loadedAt = 0;
+                st.all = []; st.cw = []; st.ra = []; st.total = -1; st.pages = {}; st.detail = null;
+                libRenderDetail(st);
+            } else if (!had[st.px] && has) {
+                sel[st.p] = null;
+                selBeforeEdge[st.p] = null;
+            }
+        });
     }
 
     // ---------------------------------------------------- data
 
     // The filter chips decide which item types both the rows and the grid ask for.
-    function libTypeItems() { return lib.type === 'movie' ? 'Movie' : lib.type === 'series' ? 'Series' : 'Movie,Series'; }
-    function libTypeResume() { return lib.type === 'movie' ? 'Movie' : lib.type === 'series' ? 'Episode' : 'Movie,Episode'; }
-    function libHeading() { return lib.type === 'movie' ? 'All movies' : lib.type === 'series' ? 'All series' : 'All titles'; }
-    function libCountNoun(n) {
-        if (lib.type === 'movie') { return n === 1 ? ' movie' : ' movies'; }
-        if (lib.type === 'series') { return ' series'; }
+    function libTypeItems(st) { return st.type === 'movie' ? 'Movie' : st.type === 'series' ? 'Series' : 'Movie,Series'; }
+    function libTypeResume(st) { return st.type === 'movie' ? 'Movie' : st.type === 'series' ? 'Episode' : 'Movie,Episode'; }
+    function libHeading(st) { return st.type === 'movie' ? 'All movies' : st.type === 'series' ? 'All series' : 'All titles'; }
+    function libCountNoun(st, n) {
+        if (st.type === 'movie') { return n === 1 ? ' movie' : ' movies'; }
+        if (st.type === 'series') { return ' series'; }
         return n === 1 ? ' title' : ' titles';
     }
-    function libTypeIndex() {
-        for (var i = 0; i < LIB_TYPES.length; i++) { if (LIB_TYPES[i][0] === lib.type) { return i; } }
+    function libTypeIndex(st) {
+        for (var i = 0; i < LIB_TYPES.length; i++) { if (LIB_TYPES[i][0] === st.type) { return i; } }
         return 0;
     }
 
     // A filter change throws the loaded pages away and asks again.
-    function libSetType(type) {
-        if (type === lib.type) { return; }
-        lib.type = type;
-        lib.all = []; lib.pages = {}; lib.total = -1; lib.cw = []; lib.ra = [];
-        lib.row = 0; lib.col = libTypeIndex(); lib.scrollY = 0;
-        libRender();                              // the chips answer straight away, the grid fills next
-        libLoad(true);
-        libApplyFocus();
+    function libSetType(st, type) {
+        if (st.fixedType || type === st.type) { return; }
+        st.type = type;
+        st.all = []; st.pages = {}; st.total = -1; st.cw = []; st.ra = [];
+        st.row = 0; st.col = libTypeIndex(st); st.scrollY = 0;
+        libRender(st);                              // the chips answer straight away, the grid fills next
+        libLoad(st, true);
+        libApplyFocus(st);
     }
 
-    function libSortQuery() {
-        var q = { includeItemTypes: libTypeItems(), recursive: true };
-        if (lib.sort === 'added') { q.sortBy = 'DateCreated,SortName'; q.sortOrder = 'Descending'; }
-        else if (lib.sort === 'year') { q.sortBy = 'ProductionYear,SortName'; q.sortOrder = 'Descending'; }
+    function libSortQuery(st) {
+        var q = { includeItemTypes: libTypeItems(st), recursive: true };
+        if (st.sort === 'added') { q.sortBy = 'DateCreated,SortName'; q.sortOrder = 'Descending'; }
+        else if (st.sort === 'year') { q.sortBy = 'ProductionYear,SortName'; q.sortOrder = 'Descending'; }
         else { q.sortBy = 'SortName'; q.sortOrder = 'Ascending'; }
-        if (lib.sort === 'unwatched') { q.filters = 'IsUnplayed'; }
+        if (st.sort === 'unwatched') { q.filters = 'IsUnplayed'; }
         return q;
     }
 
-    function libLoad(force) {
+    function libLoad(st, force) {
         if (!jfSignedIn()) { return; }
-        if (!force && lib.loading) { return; }
-        if (!force && lib.loadedAt && Date.now() - lib.loadedAt < 120000) { return; }
-        lib.loading = true;
-        var gen = ++lib.gen;
-        if (!lib.loadedAt) { libRender(); }
-        Promise.all([jfResume(12, libTypeResume()), jfLatest(libTypeItems(), 16), libFetchPage(0, gen)]).then(function (r) {
-            if (gen !== lib.gen) { return; }
-            lib.loading = false;
-            lib.error = '';
-            lib.loadedAt = Date.now();
-            lib.cw = (r[0] && r[0].Items) || [];
-            lib.ra = r[1] || [];
-            libKeepFocus();
-            var arrived = page === P_LIB && String(sel[P_LIB] || '').indexOf('edge:') === 0 && !selBeforeEdge[P_LIB];
-            if (arrived) { sel[P_LIB] = 'lib'; }
-            if (page === P_LIB && tabParked) { unpark(); arrived = true; }
-            libRender();
+        if (!force && st.loading) { return; }
+        if (!force && st.loadedAt && Date.now() - st.loadedAt < 120000) { return; }
+        st.loading = true;
+        var gen = ++st.gen;
+        if (!st.loadedAt) { libRender(st); }
+        Promise.all([jfResume(12, libTypeResume(st)), jfLatest(libTypeItems(st), 16), libFetchPage(st, 0, gen)]).then(function (r) {
+            if (gen !== st.gen) { return; }
+            st.loading = false;
+            st.error = '';
+            st.loadedAt = Date.now();
+            st.cw = (r[0] && r[0].Items) || [];
+            st.ra = r[1] || [];
+            libKeepFocus(st);
+            var arrived = page === st.p && String(sel[st.p] || '').indexOf('edge:') === 0 && !selBeforeEdge[st.p];
+            if (arrived) { sel[st.p] = st.px; }
+            if (page === st.p && tabParked) { unpark(); arrived = true; }
+            libRender(st);
             if (arrived) { applyFocus(); }           // the arrow loses its highlight, the first card gets it
         }, function (e) {
-            if (gen !== lib.gen) { return; }
-            lib.loading = false;
-            lib.error = e.status === 401 ? 'Jellyfin ended this session. Sign in again in Settings > Jellyfin.'
+            if (gen !== st.gen) { return; }
+            st.loading = false;
+            st.error = e.status === 401 ? 'Jellyfin ended this session. Sign in again in Settings > Jellyfin.'
                 : 'Jellyfin isn\'t answering (' + e.message + '). Haven tries again when you come back to this page.';
             if (e.status === 401) { jfForget(); jf.state = 'revoked'; libPagesUpdate(); return; }
-            libRender();
+            libRender(st);
         });
     }
 
     // One page of 60 titles for the grid, at its offset in the sorted list.
-    function libFetchPage(start, gen) {
+    function libFetchPage(st, start, gen) {
         start = Math.floor(start / LIB_PAGE) * LIB_PAGE;
-        if (lib.pages[start]) { return lib.pages[start]; }
-        var q = libSortQuery();
+        if (st.pages[start]) { return st.pages[start]; }
+        var q = libSortQuery(st);
         q.startIndex = start;
         q.limit = LIB_PAGE;
         var pr = jfItems(q).then(function (res) {
-            if (gen !== lib.gen) { return; }
-            lib.total = (res && res.TotalRecordCount) || 0;
-            each((res && res.Items) || [], function (it, i) { lib.all[start + i] = it; });
-            if (lib.layout) { libRenderGrid(true); }
-        }, function (e) { delete lib.pages[start]; throw e; });
-        lib.pages[start] = pr;
+            if (gen !== st.gen) { return; }
+            st.total = (res && res.TotalRecordCount) || 0;
+            each((res && res.Items) || [], function (it, i) { st.all[start + i] = it; });
+            if (st.layout) { libRenderGrid(st, true); }
+        }, function (e) { delete st.pages[start]; throw e; });
+        st.pages[start] = pr;
         return pr;
     }
 
-    function libSetSort(sortKey) {
-        if (sortKey === lib.sort) { return; }
-        lib.sort = sortKey;
-        lib.all = []; lib.pages = {}; lib.total = -1;
-        var gen = ++lib.gen;
-        libFetchPage(0, gen).then(function () { if (gen === lib.gen) { libRender(); } }, function () { /* shown on the next load */ });
-        libRender();
+    function libSetSort(st, sortKey) {
+        if (sortKey === st.sort) { return; }
+        st.sort = sortKey;
+        st.all = []; st.pages = {}; st.total = -1;
+        var gen = ++st.gen;
+        libFetchPage(st, 0, gen).then(function () { if (gen === st.gen) { libRender(st); } }, function () { /* shown on the next load */ });
+        libRender(st);
     }
 
     // ---------------------------------------------------- formatting
@@ -3473,30 +3486,30 @@
 
     // ---------------------------------------------------- layout and rendering
 
-    function libRows() {
-        var rows = [{ k: 'type', n: LIB_TYPES.length }];
-        if (lib.cw.length) { rows.push({ k: 'cw', n: lib.cw.length }); }
-        if (lib.ra.length) { rows.push({ k: 'ra', n: lib.ra.length }); }
+    function libRows(st) {
+        var rows = st.fixedType ? [] : [{ k: 'type', n: LIB_TYPES.length }];
+        if (st.cw.length) { rows.push({ k: 'cw', n: st.cw.length }); }
+        if (st.ra.length) { rows.push({ k: 'ra', n: st.ra.length }); }
         rows.push({ k: 'chips', n: LIB_SORTS.length });
-        var total = Math.max(0, lib.total);
+        var total = Math.max(0, st.total);
         for (var r = 0; r * LIB_COLS < total; r++) { rows.push({ k: 'grid', r: r, n: Math.min(LIB_COLS, total - r * LIB_COLS) }); }
         return rows;
     }
 
-    function libComputeLayout() {
-        var y = 0, L = { cw: -1, ra: -1 };
-        L.type = y; y += 96;                        // All / Movies / Series at the top of the page
-        if (lib.cw.length) { L.cw = y; y += LIB_ROW_H + 30; }
-        if (lib.ra.length) { L.ra = y; y += LIB_ROW_RA_H + 30; }
+    function libComputeLayout(st) {
+        var y = 0, L = { type: -1, cw: -1, ra: -1 };
+        if (!st.fixedType) { L.type = y; y += 96; }    // All / Movies / Series at the top of Library
+        if (st.cw.length) { L.cw = y; y += LIB_ROW_H + 30; }
+        if (st.ra.length) { L.ra = y; y += LIB_ROW_RA_H + 30; }
         L.all = y;
         L.chips = y + 50;
         L.grid = y + 128;
-        L.height = L.grid + Math.ceil(Math.max(0, lib.total) / LIB_COLS) * LIB_CELL_H;
-        lib.layout = L;
+        L.height = L.grid + Math.ceil(Math.max(0, st.total) / LIB_COLS) * LIB_CELL_H;
+        st.layout = L;
         return L;
     }
 
-    function libCard(it, kind, i) {
+    function libCard(st, it, kind, i) {
         var img, text;
         if (kind === 'cw') {
             img = jfImage(it, { type: it.ImageTags && it.ImageTags.Thumb ? 'Thumb' : 'Backdrop', width: 400, height: 225 }) ||
@@ -3509,7 +3522,7 @@
         img = jfImage(it, { width: 200, height: 300 });
         return '<div class="lcard" data-i="' + i + '"><div class="art" style="' + (img ? 'background-image:url(' + img + ')' : '') + '">' +
             (it.UserData && it.UserData.Played ? '<span class="tick">&#10003;</span>' : '') + (img ? '' : '<span class="noart">' + esc(it.Name || '') + '</span>') +
-            '</div><div class="nm">' + esc(it.Name || '') + '</div><div class="sub">' + esc(libCardSub(it)) + '</div></div>';
+            '</div><div class="nm">' + esc(it.Name || '') + '</div><div class="sub">' + esc(libCardSub(st, it)) + '</div></div>';
     }
 
     // "The Apothecary Diaries · S1 E4" for an episode, the plain name for anything else.
@@ -3519,114 +3532,117 @@
         return it.SeriesName + (l ? ' · ' + l : '');
     }
 
-    function libCardSub(it) {
+    function libCardSub(st, it) {
         if (!it) { return ''; }
         if (it.Type === 'Series') {
-            if (lib.type === 'series') { return it.ProductionYear || ''; }
+            if (st.type === 'series') { return it.ProductionYear || ''; }
             return it.ProductionYear ? it.ProductionYear + ' · Series' : 'Series';
         }
         return it.ProductionYear || '';
     }
 
-    function libRender() {
-        var area = $('libArea');
+    function libRender(st) {
+        var area = $(st.px + 'Area');
         if (!area) { return; }
         if (!jfSignedIn()) { area.innerHTML = ''; return; }
-        if (!lib.loadedAt) {
-            area.innerHTML = '<div class="empty">' + esc(lib.error || 'Loading your library...') + '</div>';
+        if (!st.loadedAt) {
+            area.innerHTML = '<div class="empty">' + esc(st.error || 'Loading your library...') + '</div>';
             return;
         }
-        var L = libComputeLayout(), html = '<div id="libTrack">';
-        html += '<div class="lall" id="libType" style="top:' + L.type + 'px"><div class="lchips">';
-        each(LIB_TYPES, function (t, i) { html += '<span class="lchip' + (t[0] === lib.type ? ' on' : '') + '" data-i="' + i + '">' + t[1] + '</span>'; });
-        html += '</div></div>';
+        var L = libComputeLayout(st), html = '<div id="' + st.px + 'Track">';
+        if (L.type >= 0) {
+            html += '<div class="lall" id="' + st.px + 'Type" style="top:' + L.type + 'px"><div class="lchips">';
+            each(LIB_TYPES, function (t, i) { html += '<span class="lchip' + (t[0] === st.type ? ' on' : '') + '" data-i="' + i + '">' + t[1] + '</span>'; });
+            html += '</div></div>';
+        }
         if (L.cw >= 0) {
-            html += '<div class="lrow" id="libCW" style="top:' + L.cw + 'px;height:' + LIB_ROW_H + 'px"><h3>Continue watching</h3><div class="lstrip">';
-            each(lib.cw, function (it, i) { html += libCard(it, 'cw', i); });
+            html += '<div class="lrow" id="' + st.px + 'CW" style="top:' + L.cw + 'px;height:' + LIB_ROW_H + 'px"><h3>Continue watching</h3><div class="lstrip">';
+            each(st.cw, function (it, i) { html += libCard(st, it, 'cw', i); });
             html += '</div></div>';
         }
         if (L.ra >= 0) {
-            html += '<div class="lrow" id="libRA" style="top:' + L.ra + 'px;height:' + LIB_ROW_RA_H + 'px"><h3>Recently added</h3><div class="lstrip">';
-            each(lib.ra, function (it, i) { html += libCard(it, 'ra', i); });
+            html += '<div class="lrow" id="' + st.px + 'RA" style="top:' + L.ra + 'px;height:' + LIB_ROW_RA_H + 'px"><h3>Recently added</h3><div class="lstrip">';
+            each(st.ra, function (it, i) { html += libCard(st, it, 'ra', i); });
             html += '</div></div>';
         }
-        html += '<div class="lall" id="libAll" style="top:' + L.all + 'px"><h3>' + libHeading() + '<span id="libCount"></span></h3><div class="lchips">';
-        each(LIB_SORTS, function (s, i) { html += '<span class="lchip' + (s[0] === lib.sort ? ' on' : '') + '" data-i="' + i + '">' + s[1] + '</span>'; });
-        html += '</div></div><div id="libGrid" style="top:' + L.grid + 'px"></div></div>';
-        if (lib.error) { html += '<div class="empty">' + esc(lib.error) + '</div>'; }
-        area.innerHTML = html + '<div id="libRail"></div>';
-        libRenderGrid(true);
-        libScroll();
-        if (page === P_LIB) { libApplyFocus(); }
+        html += '<div class="lall" id="' + st.px + 'All" style="top:' + L.all + 'px"><h3>' + libHeading(st) + '<span id="' + st.px + 'Count"></span></h3><div class="lchips">';
+        each(LIB_SORTS, function (s, i) { html += '<span class="lchip' + (s[0] === st.sort ? ' on' : '') + '" data-i="' + i + '">' + s[1] + '</span>'; });
+        html += '</div></div><div id="' + st.px + 'Grid" style="top:' + L.grid + 'px"></div></div>';
+        if (st.error) { html += '<div class="empty">' + esc(st.error) + '</div>'; }
+        area.innerHTML = html + '<div id="' + st.px + 'Rail"></div>';
+        libRenderGrid(st, true);
+        libScroll(st);
+        if (page === st.p) { libApplyFocus(st); }
     }
 
     // Only the grid rows near the screen exist in the page; others are added and removed as you scroll.
-    function libRenderGrid(force) {
-        var grid = $('libGrid'), L = lib.layout;
+    function libRenderGrid(st, force) {
+        var grid = $(st.px + 'Grid'), L = st.layout;
         if (!grid || !L) { return; }
-        var count = $('libCount');
+        var count = $(st.px + 'Count');
         if (count) {
-            count.textContent = lib.total < 0 ? '' : lib.total + libCountNoun(lib.total) +
-                (lib.sort === 'name' ? ', A to Z' : lib.sort === 'unwatched' ? ' not watched yet' : '');
+            count.textContent = st.total < 0 ? '' : st.total + libCountNoun(st, st.total) +
+                (st.sort === 'name' ? ', A to Z' : st.sort === 'unwatched' ? ' not watched yet' : '');
         }
-        if (lib.total === 0) {
-            grid.innerHTML = '<div class="lnone">' + (lib.sort === 'unwatched' ? 'You\'ve watched everything. Nice.' : 'No films or series in your Jellyfin library yet.') + '</div>';
+        if (st.total === 0) {
+            grid.innerHTML = '<div class="lnone">' + (st.sort === 'unwatched' ? 'You\'ve watched everything. Nice.'
+                : st.type === 'series' ? 'No TV series in your Jellyfin library yet.' : 'No films or series in your Jellyfin library yet.') + '</div>';
             return;
         }
-        var first = Math.max(0, Math.floor((lib.scrollY - L.grid) / LIB_CELL_H) - 1);
-        var last = Math.floor((lib.scrollY + libAreaH() - L.grid) / LIB_CELL_H) + 1;
-        var from = first * LIB_COLS, to = Math.min(Math.max(0, lib.total), (last + 1) * LIB_COLS);
+        var first = Math.max(0, Math.floor((st.scrollY - L.grid) / LIB_CELL_H) - 1);
+        var last = Math.floor((st.scrollY + libAreaH() - L.grid) / LIB_CELL_H) + 1;
+        var from = first * LIB_COLS, to = Math.min(Math.max(0, st.total), (last + 1) * LIB_COLS);
         var keep = {}, i;
         each(grid.querySelectorAll('.lcard'), function (el) {
             var n = +el.getAttribute('data-i');
-            if (n < from || n >= to || (force && !el.getAttribute('data-ok') && lib.all[n])) { grid.removeChild(el); } else { keep[n] = true; }
+            if (n < from || n >= to || (force && !el.getAttribute('data-ok') && st.all[n])) { grid.removeChild(el); } else { keep[n] = true; }
         });
         var html = '';
         for (i = from; i < to; i++) {
             if (keep[i]) { continue; }
-            var it = lib.all[i], x = (i % LIB_COLS) * LIB_CELL_W, y = Math.floor(i / LIB_COLS) * LIB_CELL_H;
-            html += it ? libCard(it, 'grid', i).replace('<div class="lcard"', '<div class="lcard" data-ok="1" style="left:' + x + 'px;top:' + y + 'px"')
+            var it = st.all[i], x = (i % LIB_COLS) * LIB_CELL_W, y = Math.floor(i / LIB_COLS) * LIB_CELL_H;
+            html += it ? libCard(st, it, 'grid', i).replace('<div class="lcard"', '<div class="lcard" data-ok="1" style="left:' + x + 'px;top:' + y + 'px"')
                 : '<div class="lcard wait" data-i="' + i + '" style="left:' + x + 'px;top:' + y + 'px"><div class="art"></div></div>';
-            if (!it) { libFetchPage(i, lib.gen).then(null, function () { /* retried when scrolled to again */ }); }
+            if (!it) { libFetchPage(st, i, st.gen).then(null, function () { /* retried when scrolled to again */ }); }
         }
         if (html) { grid.insertAdjacentHTML('beforeend', html); }
-        if (page === P_LIB) { libApplyFocus(); }
+        if (page === st.p) { libApplyFocus(st); }
     }
 
-    function libEl(row, col) {
-        var R = libRows()[row];
+    function libEl(st, row, col) {
+        var R = libRows(st)[row];
         if (!R) { return null; }
-        if (R.k === 'cw') { return document.querySelectorAll('#libCW .lcard')[col] || null; }
-        if (R.k === 'ra') { return document.querySelectorAll('#libRA .lcard')[col] || null; }
-        if (R.k === 'type') { return document.querySelectorAll('#libType .lchip')[col] || null; }
-        if (R.k === 'chips') { return document.querySelectorAll('#libAll .lchip')[col] || null; }
-        return document.querySelector('#libGrid .lcard[data-i="' + (R.r * LIB_COLS + col) + '"]');
+        if (R.k === 'cw') { return document.querySelectorAll('#' + st.px + 'CW .lcard')[col] || null; }
+        if (R.k === 'ra') { return document.querySelectorAll('#' + st.px + 'RA .lcard')[col] || null; }
+        if (R.k === 'type') { return document.querySelectorAll('#' + st.px + 'Type .lchip')[col] || null; }
+        if (R.k === 'chips') { return document.querySelectorAll('#' + st.px + 'All .lchip')[col] || null; }
+        return document.querySelector('#' + st.px + 'Grid .lcard[data-i="' + (R.r * LIB_COLS + col) + '"]');
     }
 
-    function libItemAt(row, col) {
-        var R = libRows()[row];
+    function libItemAt(st, row, col) {
+        var R = libRows(st)[row];
         if (!R) { return null; }
-        if (R.k === 'cw') { return lib.cw[col]; }
-        if (R.k === 'ra') { return lib.ra[col]; }
-        if (R.k === 'grid') { return lib.all[R.r * LIB_COLS + col] || null; }
+        if (R.k === 'cw') { return st.cw[col]; }
+        if (R.k === 'ra') { return st.ra[col]; }
+        if (R.k === 'grid') { return st.all[R.r * LIB_COLS + col] || null; }
         return null;
     }
 
-    function libApplyFocus() {
-        each(document.querySelectorAll('#libArea .focused'), function (el) { setFocused(el, false); });
-        var on = page === P_LIB && sel[P_LIB] === 'lib' && !lib.detail && tabFocus === null;
-        var el = on ? libEl(lib.row, lib.col) : null;
+    function libApplyFocus(st) {
+        each(document.querySelectorAll('#' + st.px + 'Area .focused'), function (el) { setFocused(el, false); });
+        var on = page === st.p && sel[st.p] === st.px && !st.detail && tabFocus === null;
+        var el = on ? libEl(st, st.row, st.col) : null;
         if (el) { setFocused(el, true); }
-        if (page === P_LIB && lib.detail) {       // the page arrows would sit on top of the details view
+        if (page === st.p && st.detail) {       // the page arrows would sit on top of the details view
             $('edgeL').className = 'edge l off';
             $('edgeR').className = 'edge r off';
         }
-        libRail();
+        libRail(st);
     }
 
     // Keeps the focused row in view, and the focused card inside its strip.
-    function libScroll() {
-        var L = lib.layout, R = libRows()[lib.row];
+    function libScroll(st) {
+        var L = st.layout, R = libRows(st)[st.row];
         if (!L || !R) { return; }
         var top, bottom;
         if (R.k === 'type') { top = L.type; bottom = L.type + 96; }
@@ -3635,30 +3651,30 @@
         else if (R.k === 'chips') { top = L.all; bottom = L.grid + LIB_CELL_H; }
         else { top = R.r === 0 ? L.all : L.grid + R.r * LIB_CELL_H - 20; bottom = L.grid + (R.r + 1) * LIB_CELL_H; }
         // a row that isn't fully visible is brought in with its top at the top: no half rows above it
-        if (top < lib.scrollY || bottom > lib.scrollY + libAreaH()) { lib.scrollY = top; }
-        lib.scrollY = Math.max(0, lib.scrollY);
-        var track = $('libTrack');
-        if (track) { track.style.transform = 'translate3d(0,' + (-lib.scrollY) + 'px,0)'; }
-        $('libArea').className = lib.scrollY > 0 ? 'fade-t' : '';
+        if (top < st.scrollY || bottom > st.scrollY + libAreaH()) { st.scrollY = top; }
+        st.scrollY = Math.max(0, st.scrollY);
+        var track = $(st.px + 'Track');
+        if (track) { track.style.transform = 'translate3d(0,' + (-st.scrollY) + 'px,0)'; }
+        $(st.px + 'Area').className = st.scrollY > 0 ? 'fade-t' : '';
         each(['cw', 'ra'], function (k) {
-            var strip = document.querySelector('#lib' + k.toUpperCase() + ' .lstrip');
+            var strip = document.querySelector('#' + st.px + k.toUpperCase() + ' .lstrip');
             if (!strip) { return; }
             if (R.k === k) {
-                var w = k === 'cw' ? LIB_WIDE_W : LIB_CELL_W, x = lib.col * w;
-                if (x - lib.stripX[k] < 0) { lib.stripX[k] = x; }
-                else if (x + w - lib.stripX[k] > LIB_STRIP_W) { lib.stripX[k] = x + w - LIB_STRIP_W; }
+                var w = k === 'cw' ? LIB_WIDE_W : LIB_CELL_W, x = st.col * w;
+                if (x - st.stripX[k] < 0) { st.stripX[k] = x; }
+                else if (x + w - st.stripX[k] > LIB_STRIP_W) { st.stripX[k] = x + w - LIB_STRIP_W; }
             }
-            strip.style.transform = 'translate3d(' + (-lib.stripX[k]) + 'px,0,0)';
+            strip.style.transform = 'translate3d(' + (-st.stripX[k]) + 'px,0,0)';
         });
-        libRenderGrid(false);
+        libRenderGrid(st, false);
     }
 
     // A–Z rail: shows where you are in the alphabet while moving through the grid.
-    function libRail() {
-        var rail = $('libRail');
+    function libRail(st) {
+        var rail = $(st.px + 'Rail');
         if (!rail) { return; }
-        var R = libRows()[lib.row], it = page === P_LIB && R && R.k === 'grid' ? libItemAt(lib.row, lib.col) : null;
-        if (lib.sort !== 'name' || !R || R.k !== 'grid') { rail.className = ''; return; }
+        var R = libRows(st)[st.row], it = page === st.p && R && R.k === 'grid' ? libItemAt(st, st.row, st.col) : null;
+        if (st.sort !== 'name' || !R || R.k !== 'grid') { rail.className = ''; return; }
         var cur = libLetter(it), html = '';
         each('#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), function (c) { html += '<i' + (c === cur ? ' class="on"' : '') + '>' + c + '</i>'; });
         rail.innerHTML = html;
@@ -3671,105 +3687,105 @@
     }
 
     // Where the focus goes when the data changes: the same row kind if it still exists.
-    function libKeepFocus() {
-        var rows = libRows();
-        if (lib.row >= rows.length) { lib.row = 0; }
-        lib.col = Math.min(lib.col, Math.max(0, (rows[lib.row] || { n: 1 }).n - 1));
+    function libKeepFocus(st) {
+        var rows = libRows(st);
+        if (st.row >= rows.length) { st.row = 0; }
+        st.col = Math.min(st.col, Math.max(0, (rows[st.row] || { n: 1 }).n - 1));
     }
 
     // ---------------------------------------------------- keys
 
-    function libScreenX(row, col) {
-        var R = libRows()[row];
+    function libScreenX(st, row, col) {
+        var R = libRows(st)[row];
         if (!R) { return 0; }
-        if (R.k === 'cw') { return col * LIB_WIDE_W - lib.stripX.cw + 200; }
-        if (R.k === 'ra') { return col * LIB_CELL_W - lib.stripX.ra + 100; }
-        if (R.k === 'chips' || R.k === 'type') { var el = libEl(row, col); return el ? el.offsetLeft + el.offsetWidth / 2 : 0; }
+        if (R.k === 'cw') { return col * LIB_WIDE_W - st.stripX.cw + 200; }
+        if (R.k === 'ra') { return col * LIB_CELL_W - st.stripX.ra + 100; }
+        if (R.k === 'chips' || R.k === 'type') { var el = libEl(st, row, col); return el ? el.offsetLeft + el.offsetWidth / 2 : 0; }
         return col * LIB_CELL_W + 100;
     }
 
-    function libMoveRow(dir) {
-        var rows = libRows(), to = lib.row + dir;
+    function libMoveRow(st, dir) {
+        var rows = libRows(st), to = st.row + dir;
         if (to < 0) { toTabs(); return; }
         if (to >= rows.length) { return; }
-        var x = libScreenX(lib.row, lib.col), best = 0, bestD = 1e9;
+        var x = libScreenX(st, st.row, st.col), best = 0, bestD = 1e9;
         for (var c = 0; c < rows[to].n; c++) {
-            var d = Math.abs(libScreenX(to, c) - x);
+            var d = Math.abs(libScreenX(st, to, c) - x);
             if (d < bestD) { bestD = d; best = c; }
         }
-        lib.row = to;
-        lib.col = best;
+        st.row = to;
+        st.col = best;
         if (rows[to].k === 'chips') {            // entering the chips: land on the current sort
-            for (c = 0; c < LIB_SORTS.length; c++) { if (LIB_SORTS[c][0] === lib.sort) { lib.col = c; } }
+            for (c = 0; c < LIB_SORTS.length; c++) { if (LIB_SORTS[c][0] === st.sort) { st.col = c; } }
         } else if (rows[to].k === 'type') {      // and on the filter in use
-            lib.col = libTypeIndex();
+            st.col = libTypeIndex(st);
         }
-        libScroll();
-        libApplyFocus();
+        libScroll(st);
+        libApplyFocus(st);
     }
 
-    function libMoveCol(dir) {
-        var R = libRows()[lib.row];
+    function libMoveCol(st, dir) {
+        var R = libRows(st)[st.row];
         if (!R) { return; }
-        if (dir < 0 && lib.col === 0) { toEdge('l'); libApplyFocus(); return; }
-        if (dir > 0 && lib.col >= R.n - 1) { toEdge('r'); libApplyFocus(); return; }   // a next page, if Library isn't last
-        lib.col += dir;
-        libScroll();
-        libApplyFocus();
+        if (dir < 0 && st.col === 0) { toEdge('l'); libApplyFocus(st); return; }
+        if (dir > 0 && st.col >= R.n - 1) { toEdge('r'); libApplyFocus(st); return; }   // a next page, if Library isn't last
+        st.col += dir;
+        libScroll(st);
+        libApplyFocus(st);
     }
 
     // CH + / CH -: the next / previous letter when sorted A to Z, otherwise three rows at a time.
-    function libJump(dir) {
-        var rows = libRows(), R = rows[lib.row];
+    function libJump(st, dir) {
+        var rows = libRows(st), R = rows[st.row];
         if (!R || R.k !== 'grid') {
-            if (dir > 0) { for (var i = lib.row; i < rows.length; i++) { if (rows[i].k === 'grid') { lib.row = i; lib.col = 0; libScroll(); libApplyFocus(); return; } } }
+            if (dir > 0) { for (var i = st.row; i < rows.length; i++) { if (rows[i].k === 'grid') { st.row = i; st.col = 0; libScroll(st); libApplyFocus(st); return; } } }
             return;
         }
-        if (lib.sort !== 'name') {
-            var firstGrid = rows.length - Math.ceil(lib.total / LIB_COLS);
-            lib.row = Math.max(firstGrid, Math.min(rows.length - 1, lib.row + dir * 3));
-            libKeepFocus(); libScroll(); libApplyFocus();
+        if (st.sort !== 'name') {
+            var firstGrid = rows.length - Math.ceil(st.total / LIB_COLS);
+            st.row = Math.max(firstGrid, Math.min(rows.length - 1, st.row + dir * 3));
+            libKeepFocus(st); libScroll(st); libApplyFocus(st);
             return;
         }
-        var letters = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ', cur = libLetter(libItemAt(lib.row, lib.col)) || 'A';
+        var letters = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ', cur = libLetter(libItemAt(st, st.row, st.col)) || 'A';
         var idx = letters.indexOf(cur) + dir;
         if (idx < 0 || idx >= letters.length) { return; }
-        var target = letters.charAt(idx), gen = lib.gen;
-        var q = libSortQuery();
+        var target = letters.charAt(idx), gen = st.gen;
+        var q = libSortQuery(st);
         q.limit = 0;
         q.nameLessThan = target === '#' ? '0' : target;
         jfItems(q).then(function (res) {
-            if (gen !== lib.gen) { return; }
-            var n = Math.min(Math.max(0, lib.total - 1), (res && res.TotalRecordCount) || 0);
-            var firstGridRow = libRows().length - Math.ceil(lib.total / LIB_COLS);
-            lib.row = firstGridRow + Math.floor(n / LIB_COLS);
-            lib.col = n % LIB_COLS;
-            libScroll();
-            libFetchPage(n, gen).then(function () { if (gen === lib.gen) { libRenderGrid(true); libApplyFocus(); } });
-            libApplyFocus();
+            if (gen !== st.gen) { return; }
+            var n = Math.min(Math.max(0, st.total - 1), (res && res.TotalRecordCount) || 0);
+            var firstGridRow = libRows(st).length - Math.ceil(st.total / LIB_COLS);
+            st.row = firstGridRow + Math.floor(n / LIB_COLS);
+            st.col = n % LIB_COLS;
+            libScroll(st);
+            libFetchPage(st, n, gen).then(function () { if (gen === st.gen) { libRenderGrid(st, true); libApplyFocus(st); } });
+            libApplyFocus(st);
         }, function () { /* stay */ });
     }
 
-    function onLibKey(k) {
-        if (lib.detail) { return onDetailKey(k); }
-        if (!lib.loadedAt) {
+    function onLibKey(st, k) {
+        if (st.detail) { return onDetailKey(st, k); }
+        if (!st.loadedAt) {
             if (k === KEY.LEFT) { toEdge('l'); return true; }
             if (k === KEY.RIGHT) { toEdge('r'); return true; }
             if (k === KEY.UP) { toTabs(); return true; }
             if (isBack(k)) { showPage(startPage()); return true; }
             return k === KEY.DOWN || k === KEY.ENTER;
         }
-        var R = libRows()[lib.row];
-        if (k === KEY.LEFT) { libMoveCol(-1); }
-        else if (k === KEY.RIGHT) { libMoveCol(1); }
-        else if (k === KEY.UP) { libMoveRow(-1); }
-        else if (k === KEY.DOWN) { libMoveRow(1); }
-        else if (k === KEY.CH_UP || k === KEY.PAGE_UP) { libJump(1); }
-        else if (k === KEY.CH_DOWN || k === KEY.PAGE_DOWN) { libJump(-1); }
+        var R = libRows(st)[st.row];
+        if (k === KEY.LEFT) { libMoveCol(st, -1); }
+        else if (k === KEY.RIGHT) { libMoveCol(st, 1); }
+        else if (k === KEY.UP) { libMoveRow(st, -1); }
+        else if (k === KEY.DOWN) { libMoveRow(st, 1); }
+        else if (k === KEY.CH_UP || k === KEY.PAGE_UP) { libJump(st, 1); }
+        else if (k === KEY.CH_DOWN || k === KEY.PAGE_DOWN) { libJump(st, -1); }
         else if (k === KEY.ENTER) {
-            if (R && R.k === 'type') { libSetType(LIB_TYPES[lib.col][0]); }
-            else if (R && R.k === 'chips') { libSetSort(LIB_SORTS[lib.col][0]); }
-            else { var it = libItemAt(lib.row, lib.col); if (it) { libOpenDetail(it); } }
+            if (R && R.k === 'type') { libSetType(st, LIB_TYPES[st.col][0]); }
+            else if (R && R.k === 'chips') { libSetSort(st, LIB_SORTS[st.col][0]); }
+            else { var it = libItemAt(st, st.row, st.col); if (it) { libOpenDetail(st, it); } }
         } else if (isBack(k)) { showPage(startPage()); }
         else { return false; }
         return true;
@@ -3855,19 +3871,19 @@
     }
 
     // A series opens on its episode list: a chip per season, a card per episode.
-    function libOpenSeries(d, keep) {
+    function libOpenSeries(st, d, keep) {
         var want = keep && keep.si !== undefined ? keep.si : -1;
         d.series = { seasons: [], si: Math.max(0, want), eps: [], cache: {}, loading: true, error: '', next: null };
-        libRenderDetail();
+        libRenderDetail(st);
         jfItem(d.item.Id).then(function (full) {
-            if (lib.detail !== d) { return; }
+            if (st.detail !== d) { return; }
             d.full = full;
-            libRenderDetail();
+            libRenderDetail(st);
         }, function () { /* the card already carries enough to draw the page */ });
         var next = jfNextUp(d.item.Id).then(function (r) { return (r && r.Items && r.Items[0]) || null; },
                                             function () { return null; });    // no Next up: the season rule below decides
         Promise.all([jfSeasons(d.item.Id), next]).then(function (res) {
-            if (lib.detail !== d) { return; }
+            if (st.detail !== d) { return; }
             var seasons = (res[0] && res[0].Items) || [], nx = res[1], i, pick = -1;
             d.series.seasons = seasons;
             d.series.next = nx;
@@ -3877,82 +3893,82 @@
             }
             for (i = 0; pick < 0 && i < seasons.length; i++) { if (seasons[i].IndexNumber !== 0) { pick = i; } }
             d.series.si = Math.max(0, pick);
-            libSeriesEps(d);
+            libSeriesEps(st, d);
         }, function (e) {
-            if (lib.detail !== d) { return; }
+            if (st.detail !== d) { return; }
             d.series.loading = false;
             d.series.error = 'Could not load the episodes (' + e.message + ')';
-            libRenderDetail();
+            libRenderDetail(st);
         });
     }
 
     // One season's episodes, fetched once and kept while the details view is open.
-    function libSeriesEps(d) {
+    function libSeriesEps(st, d) {
         var s = d.series, season = s.seasons[s.si];
         s.error = '';
-        if (!season) { s.loading = false; s.eps = []; libRenderDetail(); return; }
-        if (s.cache[season.Id]) { s.loading = false; s.eps = s.cache[season.Id]; libRenderDetail(); return; }
+        if (!season) { s.loading = false; s.eps = []; libRenderDetail(st); return; }
+        if (s.cache[season.Id]) { s.loading = false; s.eps = s.cache[season.Id]; libRenderDetail(st); return; }
         s.loading = true;
         s.eps = [];
-        libRenderDetail();
+        libRenderDetail(st);
         jfEpisodes(d.item.Id, season.Id).then(function (r) {
-            if (lib.detail !== d || s.seasons[s.si] !== season) { return; }
+            if (st.detail !== d || s.seasons[s.si] !== season) { return; }
             s.cache[season.Id] = (r && r.Items) || [];
             s.loading = false;
             s.eps = s.cache[season.Id];
-            libRenderDetail();
+            libRenderDetail(st);
         }, function (e) {
-            if (lib.detail !== d || s.seasons[s.si] !== season) { return; }
+            if (st.detail !== d || s.seasons[s.si] !== season) { return; }
             s.loading = false;
             s.error = 'Jellyfin did not answer (' + e.message + ')';
-            libRenderDetail();
+            libRenderDetail(st);
         });
     }
 
     // keep: { audio, sub, full, si } when coming back from the player
-    function libOpenDetail(base, keep) {
+    function libOpenDetail(st, base, keep) {
         var d = { item: base, full: (keep && keep.full) || null, similar: [], row: 0, col: 0, audio: 0, sub: -1, play: null, checks: 0,
                   series: null };
         if (keep && d.full) { d.audio = keep.audio; d.sub = keep.sub; }
-        lib.detail = d;                          // every callback below checks it's still this details view
-        if (base.Type === 'Series') { libOpenSeries(d, keep); libApplyFocus(); return; }
-        libRenderDetail();
+        st.detail = d;                          // every callback below checks it's still this details view
+        if (base.Type === 'Series') { libOpenSeries(st, d, keep); libApplyFocus(st); return; }
+        libRenderDetail(st);
         jfItem(base.Id).then(function (full) {
-            if (lib.detail !== d) { return; }
+            if (st.detail !== d) { return; }
             d.full = full;
             if (keep) { d.audio = keep.audio; d.sub = keep.sub; }
             else { var t = libDefaultTracks(libStreams(full)); d.audio = t.audio; d.sub = t.sub; }
-            libRenderDetail();
-            libCheckPlay(d);
-        }, function (e) { if (lib.detail === d) { d.error = e.message; libRenderDetail(); } });
+            libRenderDetail(st);
+            libCheckPlay(st, d);
+        }, function (e) { if (st.detail === d) { d.error = e.message; libRenderDetail(st); } });
         jfSimilar(base.Id, 12).then(function (r) {
-            if (lib.detail !== d) { return; }
+            if (st.detail !== d) { return; }
             d.similar = (r && r.Items) || [];
-            libRenderDetail();
+            libRenderDetail(st);
         }, function () { /* the row just stays empty */ });
         // An episode opened on its own (from Continue Watching) still knows what follows it.
         if (base.Type === 'Episode' && base.SeriesId) {
             jfEpisodeAfter(base.SeriesId, base.Id).then(function (r) {
-                if (lib.detail !== d) { return; }
+                if (st.detail !== d) { return; }
                 d.next = (r && r.Items && r.Items[1]) || null;
-                libRenderDetail();
+                libRenderDetail(st);
             }, function () { /* the button just stays off */ });
         }
-        libApplyFocus();
+        libApplyFocus(st);
     }
 
     // How this title plays with the chosen tracks (a DTS track or picture subtitles can change it).
-    function libCheckPlay(d) {
-        var st = libStreams(d.full), a = st.audio[d.audio], s = d.sub >= 0 ? st.subs[d.sub] : null, n = ++d.checks;
+    function libCheckPlay(st, d) {
+        var str = libStreams(d.full), a = str.audio[d.audio], s = d.sub >= 0 ? str.subs[d.sub] : null, n = ++d.checks;
         var burn = !!s && !vpIsText(s);
         d.play = null;
-        libRenderDetail();
+        libRenderDetail(st);
         jfPlaybackInfo(d.full.Id, { audioIndex: a ? a.Index : undefined, subtitleIndex: burn ? s.Index : -1 }).then(function (info) {
-            if (lib.detail !== d || n !== d.checks) { return; }
+            if (st.detail !== d || n !== d.checks) { return; }
             try { d.play = { ok: true, label: jfResolve(d.full.Id, info).label }; }
             catch (e) { d.play = { ok: false, code: e.code, label: e.code === 'needs-video' ? 'Needs video conversion' : 'Can\'t play here', msg: e.message }; }
-            libRenderDetail();
-        }, function () { if (lib.detail === d && n === d.checks) { d.play = { ok: false, label: 'Check failed' }; libRenderDetail(); } });
+            libRenderDetail(st);
+        }, function () { if (st.detail === d && n === d.checks) { d.play = { ok: false, label: 'Check failed' }; libRenderDetail(st); } });
     }
 
     function libDetailButtons(d) {
@@ -4013,15 +4029,15 @@
         return (h ? h + ':' + pad(m) : m) + ':' + pad(x);
     }
 
-    function libRenderDetail() {
-        var box = $('libDetail'), d = lib.detail;
+    function libRenderDetail(st) {
+        var box = $(st.px + 'Detail'), d = st.detail;
         if (!box) { return; }
         if (!d) { box.className = ''; box.innerHTML = ''; return; }
         libDetailClamp(d);
         var rowOf = { btn: libDetailRow(d, 'btn'), season: libDetailRow(d, 'season'), ep: libDetailRow(d, 'ep'), sim: libDetailRow(d, 'sim') };
-        var it = d.full || d.item, u = it.UserData || {}, st = d.full ? libStreams(d.full) : { video: null, audio: [], subs: [] };
+        var it = d.full || d.item, u = it.UserData || {}, str = d.full ? libStreams(d.full) : { video: null, audio: [], subs: [] };
         var back = jfImage(it, { type: 'Backdrop', width: 1920, height: 1080, quality: 80 }) || jfImage(it, { width: 1920, quality: 80 });
-        var meta = [], badges = [], v = st.video;
+        var meta = [], badges = [], v = str.video;
         if (it.ProductionYear) { meta.push(esc(it.ProductionYear)); }
         if (it.RunTimeTicks && !d.series) { meta.push(libRuntime(it.RunTimeTicks)); }
         if (it.OfficialRating) { meta.push('<span class="rate">' + esc(it.OfficialRating) + '</span>'); }
@@ -4032,10 +4048,10 @@
             badges.push(libCodec(v.Codec));
             if (v.VideoRange && v.VideoRange !== 'SDR') { badges.push(esc(v.VideoRangeType || v.VideoRange)); }
         }
-        if (st.audio.length) { badges.push(esc(libAudioLabel(st.audio[d.audio]).replace(/^\S+ /, ''))); }
-        if (st.subs.length) {
+        if (str.audio.length) { badges.push(esc(libAudioLabel(str.audio[d.audio]).replace(/^\S+ /, ''))); }
+        if (str.subs.length) {
             var langs = [];
-            each(st.subs, function (s) { var l = libLang(s.Language); if (l && langs.indexOf(l) < 0) { langs.push(l); } });
+            each(str.subs, function (s) { var l = libLang(s.Language); if (l && langs.indexOf(l) < 0) { langs.push(l); } });
             badges.push(esc(langs.slice(0, 3).join(', ') + ' subs'));
         }
         var html = '<div class="dback" style="' + (back ? 'background-image:url(' + back + ')' : '') + '"></div><div class="dshade"></div><div class="det">' +
@@ -4106,31 +4122,31 @@
         }
     }
 
-    function libCloseDetail() {
-        lib.detail = null;
-        libRenderDetail();
+    function libCloseDetail(st) {
+        st.detail = null;
+        libRenderDetail(st);
         applyFocus();                            // also brings the page arrows back
     }
 
-    function onDetailKey(k) {
-        var d = lib.detail, rows = libDetailRows(d), R = rows[d.row] || rows[0];
+    function onDetailKey(st, k) {
+        var d = st.detail, rows = libDetailRows(d), R = rows[d.row] || rows[0];
         if (k === KEY.LEFT) { if (d.col > 0) { d.col--; } }
         else if (k === KEY.RIGHT) { if (d.col < R.n - 1) { d.col++; } }
         else if (k === KEY.DOWN) { if (d.row < rows.length - 1) { d.row++; d.col = 0; } }
         else if (k === KEY.UP) { if (d.row > 0) { d.row--; d.col = 0; } }
-        else if (isBack(k)) { libCloseDetail(); return true; }
+        else if (isBack(k)) { libCloseDetail(st); return true; }
         else if (k === KEY.ENTER) {
-            if (R.k === 'sim') { libOpenDetail(d.similar[d.col]); return true; }
-            if (R.k === 'season') { d.series.si = d.col; d.series.eps = []; libSeriesEps(d); return true; }
+            if (R.k === 'sim') { libOpenDetail(st, d.similar[d.col]); return true; }
+            if (R.k === 'season') { d.series.si = d.col; d.series.eps = []; libSeriesEps(st, d); return true; }
             if (R.k === 'ep') { if (d.series.eps[d.col]) { libPlayEpisode(d.series.eps[d.col]); } return true; }
-            var b = libDetailButtons(d)[d.col], st = d.full && !d.series ? libStreams(d.full) : null;
-            if (b.k === 'audio' && st) { trkOpen(st, d.audio, d.sub, 0, libPickTrack); return true; }
-            else if (b.k === 'subs' && st) { trkOpen(st, d.audio, d.sub, 1, libPickTrack); return true; }
+            var b = libDetailButtons(d)[d.col], str = d.full && !d.series ? libStreams(d.full) : null;
+            if (b.k === 'audio' && str) { trkOpen(str, d.audio, d.sub, 0, libPickTrack); return true; }
+            else if (b.k === 'subs' && str) { trkOpen(str, d.audio, d.sub, 1, libPickTrack); return true; }
             else if (b.k === 'next' && d.series) { var nx = libNextEpisode(d); if (nx) { libPlayEpisode(nx); } return true; }
             else if (b.k === 'after' && d.next) { libPlayEpisode(d.next); return true; }
             else if (b.k === 'resume' || b.k === 'play') { libPlay(d, b.k === 'resume'); return true; }
         } else { return false; }
-        libRenderDetail();
+        libRenderDetail(st);
         return true;
     }
 
@@ -4940,26 +4956,29 @@
     }
 
     function libPickTrack(type, i) {
-        var d = lib.detail;
+        var st = curLib(), d = st.detail;
         if (!d || type === null) { return; }
         if (type === 'a') { d.audio = i; } else { d.sub = i; }
-        libRenderDetail();
-        libCheckPlay(d);
+        libRenderDetail(st);
+        libCheckPlay(st, d);
     }
 
     // After playing: fresh resume point and watched state in the details and the rows.
     // tracks: what was picked in the player, kept for the next Play
     function libAfterPlay(item, tracks) {
-        lib.pages = {};
-        libLoad(true);
-        var d = lib.detail;
-        if (d && d.series && d.item && item.SeriesId && d.item.Id === item.SeriesId) {
-            libOpenDetail(d.item, { si: d.series.si });      // fresh watched state on the episode list
-        } else if (d && d.item && d.item.Id === item.Id) {
-            libOpenDetail(d.item, { audio: tracks.audio, sub: tracks.sub, full: d.full });
-        } else if (d && d.item && item.SeriesId && d.item.Id !== item.Id) {
-            libOpenDetail(item);                             // Play next left the page on the old episode
-        }
+        each([lib, tv], function (st) {
+            if (!st.loadedAt && !st.detail) { return; }
+            st.pages = {};
+            libLoad(st, true);
+            var d = st.detail;
+            if (d && d.series && d.item && item.SeriesId && d.item.Id === item.SeriesId) {
+                libOpenDetail(st, d.item, { si: d.series.si });      // fresh watched state on the episode list
+            } else if (d && d.item && d.item.Id === item.Id) {
+                libOpenDetail(st, d.item, { audio: tracks.audio, sub: tracks.sub, full: d.full });
+            } else if (d && d.item && item.SeriesId && d.item.Id !== item.Id) {
+                libOpenDetail(st, item);                             // Play next left the page on the old episode
+            }
+        });
     }
 
     // ------------------------------------------------------------------ Energy page
@@ -8338,7 +8357,8 @@
         var list = screensList(), html = '';
         each(list, function (p, i) {
             var note = p === startPage() ? 'opens first, Back leads here'
-                : p === P_LIB && !jfSignedIn() ? 'appears once you sign in to Jellyfin'
+                : (p === P_LIB || p === P_TV) && !jfSignedIn() ? 'appears once you sign in to Jellyfin'
+                : p === P_TV ? 'TV series from Jellyfin'
                 : p === P_HOME && !screenOn(p) ? 'hidden with its app dock'
                 : p === P_MUS ? 'songs from Home Assistant\'s media folder'
                 : p === P_MED ? 'photos and videos from Home Assistant\'s media folder'
